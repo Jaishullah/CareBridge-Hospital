@@ -1,0 +1,12 @@
+waiting for server to start.... done
+server started
+PostgreSQL 16.2 Python 3.12.16 x86_64
+shifts/ 6.54 ms median; 9.49 ms p95
+assignments/ 24.08 ms median; 32.72 ms p95
+observations/ 9.77 ms median; 14.07 ms p95
+medication-schedules/ 19.49 ms median; 35.02 ms p95
+chart/1/ 18.32 ms median; 31.91 ms p95
+.
+1 passed in 10.42s
+waiting for server to shut down.... done
+server stopped

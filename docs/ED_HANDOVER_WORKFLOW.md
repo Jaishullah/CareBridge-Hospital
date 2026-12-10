@@ -1,0 +1,3 @@
+# Handover and escalation
+
+A care-team member names a different eligible recipient and records the handover or escalation. A recipient-specific inbox and separate explicit acknowledgement preserve authors and times. In-app notification creation does not prove external delivery. For inpatient handover the request must already be approved and the owning ward manager must have a current ED unit grant. The latest matching handover must be acknowledged by that manager before the inpatient physical admission command succeeds. Prehospital documentation records the external reference, reporting clinician or crew, reported observation time and narrative separately from server entry time. A human record of acceptance or notification is separate from electronic delivery evidence.

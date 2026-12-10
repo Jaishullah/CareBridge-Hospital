@@ -1,0 +1,3 @@
+# Source audit and release lineage
+
+The protected source was CareBridge-1.4-Nursing-30001.zip (SHA-256 990aa8ca6a85cccc58b1f002838d4597eb985c9aaed24b86f5e6ce0e0b201a79). Archive CRC verification succeeded before extraction into an independent directory. The baseline passed 96 PostgreSQL tests. The source contains care, pharmacy_ops, identity, ehr, inpatient and nursing, plus the Flutter Web and Android platform sources. Laboratory source is independently available and is not merged into this lineage. Existing EHR encounters, care.User, departments and campuses are reused. Source version is 1.5.0+40000. Earlier verified package codes included 6001 (Laboratory), 20000 (Inpatient) and 30001 (Nursing).

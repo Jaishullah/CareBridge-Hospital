@@ -1,0 +1,13 @@
+waiting for server to start.... done
+server started
+System check identified no issues (0 silenced).
+No changes detected
+........................................................................ [ 55%]
+..........................................................               [100%]
+130 passed in 36.94s
+{'page': 1} median ms 4.06 p95 ms 4.72
+{'page': 6, 'priority': 2} median ms 3.96 p95 ms 4.62
+.
+1 passed in 10.44s
+waiting for server to shut down.... done
+server stopped

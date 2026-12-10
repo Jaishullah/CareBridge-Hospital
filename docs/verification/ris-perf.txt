@@ -1,0 +1,8 @@
+waiting for server to start.... done
+server started
+x86_64 orders/ median ms 3.41 p95 ms 14.31
+x86_64 orders/?state=requested&page=5 median ms 3.42 p95 ms 3.75
+.
+1 passed in 5.92s
+waiting for server to shut down.... done
+server stopped

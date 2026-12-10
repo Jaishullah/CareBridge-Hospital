@@ -1,0 +1,9 @@
+waiting for server to start.... done
+server started
+System check identified no issues (0 silenced).
+No changes detected
+........................................................................ [ 80%]
+..................                                                       [100%]
+90 passed in 24.00s
+waiting for server to shut down.... done
+server stopped

@@ -1,0 +1,7 @@
+waiting for server to start.... done
+server started
+Verified 79 tables and 93 synthetic rows
+.
+1 passed in 9.95s
+waiting for server to shut down.... done
+server stopped

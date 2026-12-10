@@ -1,0 +1,66 @@
+waiting for server to start.... done
+server started
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, identity, laboratory, pharmacy_ops, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying care.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying care.0002_medicine_alter_user_role_pharmacylot_prescription_and_more... OK
+  Applying care.0003_prescription_location... OK
+  Applying pharmacy_ops.0001_initial... OK
+  Applying care.0004_dispensing_controls... OK
+  Applying care.0005_store_inventory... OK
+  Applying care.0006_campus_auditor... OK
+  Applying care.0007_booking_request_key... OK
+  Applying care.0008_alter_user_role... OK
+  Applying identity.0001_initial... OK
+  Applying laboratory.0001_initial... OK
+  Applying sessions.0001_initial... OK
+Directory includes 100 departments and 624 doctors.
+Laboratory training catalog available at 3 campus(es).
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, emergency, identity, inpatient, laboratory, nursing, pharmacy_ops, radiology, sessions
+Running migrations:
+  Applying care.0009_alter_user_role... OK
+  Applying care.0010_alter_user_role... OK
+  Applying care.0011_alter_user_role... OK
+  Applying ehr.0001_initial... OK
+  Applying ehr.0002_clinicaldocument_clinicalorder_medicationreview_and_more... OK
+  Applying ehr.0003_nursingassignment... OK
+  Applying ehr.0004_visit_identity... OK
+  Applying ehr.0005_referral_recipient... OK
+  Applying ehr.0006_entry_withdrawal... OK
+  Applying emergency.0001_initial... OK
+  Applying emergency.0002_visit_nursing_assignment... OK
+  Applying inpatient.0001_initial... OK
+  Applying inpatient.0002_staynurse_wardduty... OK
+  Applying inpatient.0003_room_maintenance... OK
+  Applying laboratory.0002_laborder_encounter... OK
+  Applying nursing.0001_initial... OK
+  Applying nursing.0002_staffing_assessments_alerts... OK
+  Applying nursing.0003_order_revision_independent_check... OK
+  Applying nursing.0004_finite_course_version... OK
+  Applying radiology.0001_initial... OK
+  Applying radiology.0002_quality_communication_history... OK
+  Applying radiology.0003_operational_workflows... OK
+  Applying radiology.0004_screening_questionnaire... OK
+  Applying radiology.0005_staffing_and_communication_policy... OK
+46 original tables preserved; 5300 original rows
+waiting for server to shut down.... done
+server stopped

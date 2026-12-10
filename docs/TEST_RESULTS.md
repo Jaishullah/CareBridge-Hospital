@@ -1,0 +1,26 @@
+# Verification results
+
+See the [current milestone audit and test results](MODERNIZATION_AUDIT.md) for the verified enterprise baseline, campus auditor and recovery changes.
+
+## Baseline
+
+The archived release before the enterprise changes used care migrations through 0003. Reported baseline checks include 15 PostgreSQL-backed pytest cases and six Flutter widget tests. These counts apply to the baseline only.
+
+## Current release
+
+| Check | Observed result |
+| --- | --- |
+| PostgreSQL 16.2 and Django REST API | 30 pytest tests passed in 7.58 s. The environment emitted one pytest plugin deprecation warning. |
+| Database setup | Clean migration succeeded. A previous populated release database also upgraded through care 0005 and pharmacy_ops 0001. The seeded directory contains 100 departments and 624 physicians. |
+| Application and API consistency | Django system check reported zero issues. Migration drift check reported no changes. OpenAPI generation and validation succeeded. |
+| Stock safety | Tests cover campus permissions, expiry, holds, recalls, FEFO, competing requests, failed allocation rollback, partial issue and request replay, barcode mismatch, manager reversal and quarantining returned stock. |
+| Procurement and reporting | Database-backed tests cover purchase approval and receiving, transfers, scoped operational totals, report pagination and authorization. |
+| Flutter 3.38.5, Dart 3.10.4 | 11 Flutter tests passed, including mobile and desktop layouts, pharmacy manager and technician workflows, slot navigation and API validation feedback. Dart analysis reported zero issues. |
+| Release packaging | Optimized Flutter web build succeeded with CanvasKit assets bundled locally. The archive includes both source and web release. |
+| Browser integration | Headless Chrome 158 opened the compiled dashboard as an MFA-authenticated synthetic pharmacy manager, read stock, opened procurement, created a supplier (HTTP 201), and opened the inventory report. Real Django and PostgreSQL were used; no uncaught JavaScript errors were observed on this path. |
+
+## Reproduction and limits
+
+Run `python -m pytest -q` from backend/ against a disposable PostgreSQL service with the project's Django environment. The database account needs permission to create its isolated test database. Run `flutter analyze`, `flutter test` and `flutter build web --release` from frontend/. Exercise a populated prior schema before upgrading a deployed installation. Check authentication, booking, dispensing, reconciliation and transfer behavior using distinct synthetic accounts.
+
+No throughput target, clinical validation, regulatory approval, production security assessment, WCAG conformance certification or hardware compatibility result follows from these suites.

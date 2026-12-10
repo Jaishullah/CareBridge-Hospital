@@ -1,0 +1,1 @@
+{"version":"0.2.0","configurations":[{"name":"CareBridge · local web app","type":"debugpy","request":"launch","program":"${workspaceFolder}/start.py","cwd":"${workspaceFolder}","console":"integratedTerminal","subProcess":true}]}

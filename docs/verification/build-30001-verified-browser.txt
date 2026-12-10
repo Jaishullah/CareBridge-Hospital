@@ -1,0 +1,6 @@
+waiting for server to start.... done
+server started
+..                                                                       [100%]
+2 passed in 22.66s
+waiting for server to shut down.... done
+server stopped

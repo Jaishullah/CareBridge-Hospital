@@ -1,0 +1,22 @@
+waiting for server to start.... done
+server started
+Migrations for 'radiology':
+  radiology/migrations/0005_staffing_and_communication_policy.py
+    + Add field deadline to communication
+    + Add field policy_reference to communication
+    + Create model OperationalPolicy
+    + Create model StaffAbsence
+    + Create model StaffAppointment
+System check identified no issues (0 silenced).
+No changes detected
+Warning: operationId "radiology_orders_images_retrieve" has collisions [('/api/v1/radiology/orders/{id}/images/', 'get'), ('/api/v1/radiology/orders/{id}/images/{series}/{instance}/', 'get')]. resolving with numeral suffixes.
+
+Schema generation summary:
+Warnings: 1 (1 unique)
+Errors:   0 (0 unique)
+
+........................................................................ [ 67%]
+...................................                                      [100%]
+107 passed in 25.00s
+waiting for server to shut down.... done
+server stopped

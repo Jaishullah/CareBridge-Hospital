@@ -1,0 +1,47 @@
+00:00 +0: loading <workspace>/ed16/src/frontend/test/mobile_endpoint_test.dart
+00:00 +0: <workspace>/ed16/src/frontend/test/mobile_endpoint_test.dart: TLS endpoint and restricted debug addresses
+00:00 +1: <workspace>/ed16/src/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:01 +2: <workspace>/ed16/src/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:01 +3: <workspace>/ed16/src/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:01 +4: <workspace>/ed16/src/frontend/test/emergency_test.dart: ED board and unidentified arrival form at width 390.0
+00:01 +5: <workspace>/ed16/src/frontend/test/emergency_test.dart: ED board and unidentified arrival form at width 390.0
+00:02 +6: <workspace>/ed16/src/frontend/test/emergency_test.dart: ED board and unidentified arrival form at width 390.0
+00:02 +7: <workspace>/ed16/src/frontend/test/emergency_test.dart: ED board and unidentified arrival form at width 390.0
+00:02 +8: <workspace>/ed16/src/frontend/test/emergency_test.dart: ED board and unidentified arrival form at width 390.0
+00:02 +9: <workspace>/ed16/src/frontend/test/public_booking_test.dart: Booking clears a stale selection on paging and can return from an empty page
+00:02 +10: <workspace>/ed16/src/frontend/test/ehr_test.dart: phone chart submits reconciliation against the displayed snapshot
+00:02 +11: <workspace>/ed16/src/frontend/test/ehr_test.dart: phone chart submits reconciliation against the displayed snapshot
+00:02 +12: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +13: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:03 +14: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:03 +15: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:03 +16: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +17: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +18: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +19: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +20: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +21: <workspace>/ed16/src/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +22: <workspace>/ed16/src/frontend/test/laboratory_workflow_test.dart: Doctor reviews order and retries the original submission at width 390.0
+00:04 +23: <workspace>/ed16/src/frontend/test/laboratory_workflow_test.dart: Doctor reviews order and retries the original submission at width 390.0
+00:04 +24: <workspace>/ed16/src/frontend/test/laboratory_workflow_test.dart: Doctor reviews order and retries the original submission at width 390.0
+00:04 +25: <workspace>/ed16/src/frontend/test/pharmacy_test.dart: Manager can open transfer request with two store endpoints
+00:05 +26: <workspace>/ed16/src/frontend/test/laboratory_workflow_test.dart: Doctor reviews order and retries the original submission at width 1080.0
+00:05 +27: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:05 +28: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:06 +29: <workspace>/ed16/src/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:06 +30: <workspace>/ed16/src/frontend/test/radiology_test.dart: Radiologist sees assigned examination at width 390.0
+00:06 +31: <workspace>/ed16/src/frontend/test/radiology_test.dart: Radiologist sees assigned examination at width 390.0
+00:06 +32: <workspace>/ed16/src/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:06 +33: <workspace>/ed16/src/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:06 +34: <workspace>/ed16/src/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:07 +35: <workspace>/ed16/src/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:07 +36: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Bed board and validated operational form at 390.0
+00:07 +37: <workspace>/ed16/src/frontend/test/layout_test.dart: Patient homepage and directory at 375px
+00:07 +38: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Bed board and validated operational form at 1024.0
+00:07 +39: <workspace>/ed16/src/frontend/test/layout_test.dart: Patient homepage and directory at 768px
+00:08 +40: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Bed board shows loading until the records arrive
+00:08 +41: <workspace>/ed16/src/frontend/test/layout_test.dart: Patient homepage and directory at 1024px
+00:08 +42: <workspace>/ed16/src/frontend/test/inpatient_test.dart: Housekeeping submits the start of an assigned cleaning task
+00:08 +43: <workspace>/ed16/src/frontend/test/layout_test.dart: Patient homepage and directory at 1440px
+00:08 +44: <workspace>/ed16/src/frontend/test/layout_test.dart: Patient homepage and directory at 1440px
+00:08 +45: All tests passed!

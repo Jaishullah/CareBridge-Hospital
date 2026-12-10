@@ -1,0 +1,14 @@
+waiting for server to start.... done
+server started
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, inpatient, nursing, pharmacy_ops, sessions
+Running migrations:
+  Applying nursing.0004_finite_course_version... OK
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, inpatient, nursing, pharmacy_ops, radiology, sessions
+Running migrations:
+  Applying care.0010_alter_user_role... OK
+  Applying radiology.0001_initial... OK
+  Applying radiology.0002_quality_communication_history... OK
+waiting for server to shut down.... done
+server stopped

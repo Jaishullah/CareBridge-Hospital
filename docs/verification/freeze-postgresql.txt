@@ -1,0 +1,43 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+Directory includes 100 departments and 624 doctors.
+CREATE DATABASE
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, pharmacy_ops, sessions
+Running migrations:
+  Applying care.0008_alter_user_role... OK
+  Applying ehr.0002_clinicaldocument_clinicalorder_medicationreview_and_more... OK
+  Applying ehr.0003_nursingassignment... OK
+  Applying ehr.0004_visit_identity... OK
+  Applying ehr.0005_referral_recipient... OK
+  Applying ehr.0006_entry_withdrawal... OK
+Signed build 3 encounter, clinical note and identities preserved
+32 tables 5256 preserved rows
+Training booking 2 created. Both accounts require local password setup.
+System check identified no issues (0 silenced).
+No changes detected
+care
+ [X] 0001_initial
+ [X] 0002_medicine_alter_user_role_pharmacylot_prescription_and_more
+ [X] 0003_prescription_location
+ [X] 0004_dispensing_controls
+ [X] 0005_store_inventory
+ [X] 0006_campus_auditor
+ [X] 0007_booking_request_key
+ [X] 0008_alter_user_role
+ehr
+ [X] 0001_initial
+ [X] 0002_clinicaldocument_clinicalorder_medicationreview_and_more
+ [X] 0003_nursingassignment
+ [X] 0004_visit_identity
+ [X] 0005_referral_recipient
+ [X] 0006_entry_withdrawal
+identity
+ [X] 0001_initial
+pharmacy_ops
+ [X] 0001_initial
+.................................................................        [100%]
+65 passed in 6.33s
+waiting for server to shut down.... done
+server stopped

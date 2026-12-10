@@ -1,0 +1,42 @@
+00:00 +0: loading <project>/frontend/test/mobile_endpoint_test.dart
+00:00 +0: <project>/frontend/test/mobile_endpoint_test.dart: TLS endpoint and restricted debug addresses
+00:00 +1: <project>/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:00 +2: <project>/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:01 +3: <project>/frontend/test/nursing_test.dart: Assigned nursing chart and allergy status at width 390.0
+00:01 +4: <project>/frontend/test/public_booking_test.dart: Booking clears a stale selection on paging and can return from an empty page
+00:01 +5: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:01 +6: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +7: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +8: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +9: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +10: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +11: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:02 +12: <project>/frontend/test/pharmacy_test.dart: Campus auditor opens a read-only audit workspace
+00:02 +13: <project>/frontend/test/pharmacy_test.dart: Campus auditor opens a read-only audit workspace
+00:02 +14: <project>/frontend/test/pharmacy_test.dart: Campus auditor opens a read-only audit workspace
+00:03 +15: <project>/frontend/test/native_transport_test.dart: A lost write acknowledgement is never replayed automatically
+00:03 +16: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:03 +17: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:03 +18: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:03 +19: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:03 +20: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:03 +21: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:04 +22: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:04 +23: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:04 +24: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:04 +25: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:04 +26: <project>/frontend/test/inpatient_test.dart: Inpatient depart retains its retry identity
+00:04 +27: <project>/frontend/test/inpatient_test.dart: Inpatient depart retains its retry identity
+00:04 +28: <project>/frontend/test/inpatient_test.dart: Inpatient admit retains its retry identity
+00:05 +29: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:05 +30: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:05 +31: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:05 +32: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:06 +33: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:06 +34: <project>/frontend/test/inpatient_test.dart: Housekeeping submits the start of an assigned cleaning task
+00:06 +35: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 375px
+00:06 +36: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 375px
+00:06 +37: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 768px
+00:06 +38: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 1024px
+00:06 +39: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 1440px
+00:06 +40: All tests passed!

@@ -1,0 +1,12 @@
+waiting for server to start.... done
+server started
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, inpatient, nursing, pharmacy_ops, sessions
+Running migrations:
+  Applying nursing.0003_order_revision_independent_check... OK
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, inpatient, nursing, pharmacy_ops, sessions
+Running migrations:
+  No migrations to apply.
+waiting for server to shut down.... done
+server stopped

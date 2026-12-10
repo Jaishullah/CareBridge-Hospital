@@ -1,0 +1,12 @@
+waiting for server to start.... done
+server started
+Operations to perform:
+  Apply all migrations: admin, auth, care, contenttypes, ehr, identity, inpatient, nursing, pharmacy_ops, radiology, sessions
+Running migrations:
+  Applying radiology.0005_staffing_and_communication_policy... OK
+90 5315
+Preserved 11 historical RIS rows across 10 tables
+.
+1 passed in 8.55s
+waiting for server to shut down.... done
+server stopped

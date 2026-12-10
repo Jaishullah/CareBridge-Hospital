@@ -1,0 +1,39 @@
+00:00 +0: loading <project>/frontend/test/mobile_endpoint_test.dart
+00:00 +0: <project>/frontend/test/mobile_endpoint_test.dart: TLS endpoint and restricted debug addresses
+00:00 +1: <project>/frontend/test/ehr_test.dart: doctor records a note at the revision displayed
+00:02 +2: <project>/frontend/test/ehr_test.dart: doctor records a note at the revision displayed
+00:03 +3: <project>/frontend/test/ehr_test.dart: doctor records a note at the revision displayed
+00:03 +4: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:03 +5: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +6: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:04 +7: <project>/frontend/test/reschedule_test.dart: Patient selects a later slot page and waits for write confirmation
+00:05 +8: <project>/frontend/test/public_booking_test.dart: Booking clears a stale selection on paging and can return from an empty page
+00:05 +9: <project>/frontend/test/ehr_test.dart: phone chart submits reconciliation against the displayed snapshot
+00:05 +10: <project>/frontend/test/ehr_test.dart: patient chart exposes no clinician document write or assignment controls
+00:05 +11: <project>/frontend/test/pharmacy_test.dart: Campus auditor opens a read-only audit workspace
+00:06 +12: <project>/frontend/test/pharmacy_test.dart: Campus auditor opens a read-only audit workspace
+00:06 +13: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:07 +14: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:07 +15: <project>/frontend/test/pharmacy_test.dart: Pharmacist opens inventory and receipt at 375px
+00:07 +16: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:08 +17: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:08 +18: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:08 +19: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:08 +20: <project>/frontend/test/auth_ack_test.dart: Confirmed login survives a failed follow-up read
+00:08 +21: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:08 +22: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:09 +23: <project>/frontend/test/inpatient_test.dart: Inpatient accept-transfer retains its retry identity
+00:09 +24: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:10 +25: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:10 +26: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:11 +27: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:11 +28: <project>/frontend/test/layout_test.dart: Phone debug navigation at 160% text
+00:11 +29: <project>/frontend/test/inpatient_test.dart: Bed board and validated operational form at 1024.0
+00:12 +30: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 375px
+00:12 +31: <project>/frontend/test/inpatient_test.dart: Bed board shows loading until the records arrive
+00:12 +32: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 768px
+00:13 +33: <project>/frontend/test/inpatient_test.dart: Housekeeping submits the start of an assigned cleaning task
+00:13 +34: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 1024px
+00:13 +35: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 1024px
+00:13 +36: <project>/frontend/test/layout_test.dart: Patient homepage and directory at 1440px
+00:14 +37: All tests passed!

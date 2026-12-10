@@ -1,0 +1,55 @@
+name: carebridge
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hospital_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-carebridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with start.py}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate .env with start.py}
+      DJANGO_DEBUG: "0"
+      DJANGO_HTTPS: "0"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      POSTGRES_DB: ${POSTGRES_DB:-hospital_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-carebridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    command: ["sh","-ec","python manage.py migrate --noinput && python manage.py createcachetable && python manage.py seed_demo && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2"]
+    volumes:
+      - admin-static:/app/staticfiles
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://localhost:8000/api/v1/health/', timeout=3)"]
+      interval: 6s
+      timeout: 5s
+      retries: 30
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    depends_on:
+      backend: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - admin-static:/srv/static:ro
+volumes:
+  db-data:
+  admin-static:
