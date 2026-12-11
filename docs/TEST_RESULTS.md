@@ -45,3 +45,7 @@ The 50001 extraction passed ZIP CRC and byte verification. Active backend source
 The original bundled Flutter Web asset version is 50001. A rebuilt Web bundle, full widget suite, browser workflow and Android APK remain pending.
 
 The direct Windows launcher behind the VS Code tasks passed two startup and stop cycles on a dedicated port. It preserved an unrelated listener during the port-conflict test, rejected duplicate starts, served the bundled Flutter Web shell and returned the seeded department count. A subsequent start on port 8000 opened the browser and the app requested its bundled assets, session status and directory data successfully.
+
+The four synthetic API benchmarks passed in 102.96 seconds. The [performance report](PERFORMANCE_VERIFICATION.md) gives latency, sample sizes and dataset details. The bundled public home rendered at a true 390-pixel emulated phone viewport and requested directory data. The document and visual viewport measured 390 pixels, with a matching scroll width.
+
+A follow-up Chrome check verified Flutter home rendering at 360, 390, 768, 1024, 1440 and 1920 CSS pixels. At each tested width the document scroll width matched its visual viewport. The browser used the bundled Web build.
