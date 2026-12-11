@@ -81,6 +81,7 @@ List<_Field> _labActionFields(String action, Json item) {
     case 'enter':
       return [
         _Field('value', 'Result',
+            optional: true,
             choices: item['result_type'] == 'categorical'
                 ? {for (final x in item['choices']) x.toString(): x.toString()}
                 : null),
@@ -89,6 +90,7 @@ List<_Field> _labActionFields(String action, Json item) {
           'normal': 'Normal',
           'outside': 'Outside documented interval',
           'critical': 'Critical',
+          'unavailable': 'Not available',
           'indeterminate': 'Indeterminate'
         }),
         const _Field('basis', 'Basis for flag', optional: true),
@@ -117,6 +119,13 @@ class _LabItem extends ConsumerWidget {
               for (final key in ['method', 'reference_interval', 'unit'])
                 if (item[key]?.toString().isNotEmpty == true) key: item[key]
             }),
+          if (role != 'patient' && _labList(item['specimens']).isNotEmpty)
+            TextButton(
+                onPressed: () => _showLabHistory(
+                    context,
+                    'Specimen chain of custody',
+                    'laboratory/items/${item["id"]}/custody/'),
+                child: const Text('Specimen chain of custody')),
           for (final tube in _labList(item['specimens']))
             ListTile(
                 title: SelectableText(tube['accession'].toString()),
@@ -128,6 +137,26 @@ class _LabItem extends ConsumerWidget {
                         'specimen-${tube["accession"]}.pdf',
                         'Label')
                     : null),
+          if (item['due_at'] != null) Text('Processing due ${item["due_at"]}'),
+          for (final report in _labList(item['reports']))
+            TextButton(
+                onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (dialog) => AlertDialog(
+                            scrollable: true,
+                            title: Text('Report version ${report["version"]}'),
+                            content: SizedBox(
+                                width: 440,
+                                child: _Data(
+                                    'laboratory/reports/${report["id"]}/',
+                                    (data) => _LabDetails(
+                                        Json.from(data['snapshot'] as Map)))),
+                            actions: [
+                              TextButton(
+                                  onPressed: () => Navigator.pop(dialog),
+                                  child: const Text('Close'))
+                            ])),
+                child: Text('View report v${report["version"]}')),
           for (final report in _labList(item['reports']))
             _LabDownload(
                 'laboratory/reports/${report["reference"]}/download/',
@@ -243,7 +272,19 @@ Future<void> _labConfigure(
             const _Field('specimen_type', 'Specimen type'),
             const _Field('collection_requirements', 'Collection requirements',
                 optional: true),
-            const _Field('method', 'Method', optional: true),
+            const _Field('method', 'Method and version', optional: true),
+            const _Field('description', 'Test description', optional: true),
+            const _Field('qc_valid_minutes', 'Approved QC validity (minutes)',
+                numeric: true, min: 1, max: 525600, optional: true),
+            const _Field('critical_ack_minutes',
+                'Approved acknowledgement deadline (minutes)',
+                numeric: true, min: 1, max: 525600, optional: true),
+            const _Field('turnaround_minutes', 'Expected turnaround in minutes',
+                numeric: true, min: 1, max: 525600, optional: true),
+            const _Field('reference_interval', 'Authorized reference interval',
+                optional: true),
+            const _Field('interval_source', 'Interval source and version',
+                optional: true),
             const _Field('unit', 'Unit', optional: true)
           ] else ...[
             const _Field('maintenance_note', 'Maintenance note',
@@ -284,4 +325,50 @@ class _CommunicationHistoryState extends State<_CommunicationHistory> {
                   ].whereType<Object>().join(' · '))),
             _Pager(data, page, (value) => setState(() => page = value))
           ]));
+}
+
+Future<void> _qualityAction(BuildContext context, WidgetRef ref,
+    [int? id]) async {
+  final review = id != null;
+  final saved = await _edit(
+      context,
+      ref,
+      review ? 'Review quality incident' : 'Record quality incident',
+      review
+          ? 'laboratory/quality-incidents/$id/review/'
+          : 'laboratory/quality-incidents/',
+      [
+        review
+            ? const _Field('corrective_action', 'Corrective action and review',
+                multiline: true)
+            : const _Field('description', 'Nonconformity or incident',
+                multiline: true)
+      ]);
+  if (saved) ref.invalidate(_resource);
+}
+
+void _showLabHistory(BuildContext context, String title, String path) {
+  var page = 1;
+  showDialog<void>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+          builder: (context, update) => AlertDialog(
+                  scrollable: true,
+                  title: Text(title),
+                  content: SizedBox(
+                      width: 440,
+                      child: _Data(
+                          '$path?page=$page',
+                          (data) => Column(children: [
+                                if (_rows(data).isEmpty)
+                                  const Text('No history recorded.'),
+                                for (final row in _rows(data)) _LabDetails(row),
+                                _Pager(data, page,
+                                    (value) => update(() => page = value))
+                              ]))),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialog),
+                        child: const Text('Close'))
+                  ])));
 }

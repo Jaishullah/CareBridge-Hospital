@@ -64,16 +64,9 @@ A Flutter Web front end, Django REST Framework API and PostgreSQL database for a
 
 ## Run in VS Code on Windows
 
-1. Extract this project to **D:\\hospital-platform** or another writable folder. Open the folder containing **start.py** in VS Code. The project is independent of other applications.
-2. Install **Python 3.10+** and start **Docker Desktop** with Linux containers. Internet access is needed to fetch Python packages and the initial PostgreSQL image. If building the Flutter source locally, install Flutter 3.38.5 or a compatible SDK on your PATH.
-3. In VS Code’s PowerShell terminal run:
-   ```powershell
-   py start.py
-   ```
-4. Visit **http://127.0.0.1:8000/**. Find a doctor, register a fictional patient account and choose an available slot. Keep the reference and use the dashboard to view status changes. The server and Flutter app share one origin.
-5. For subsequent launches use the same command or the supplied VS Code **CareBridge · local web app** launch configuration. Stop the server with Ctrl+C and optionally stop the database with `docker compose stop db`.
+Open the folder containing `start.py`. In VS Code, press **Ctrl+Shift+B** to run **CareBridge: Start**. The task prepares Django, starts the PostgreSQL database if managed by this workspace, checks readiness and opens the compiled Flutter app at **http://127.0.0.1:8000/**. Use **CareBridge: Stop** from **Tasks: Run Task**, or press Ctrl+C in the Start terminal, to stop the server.
 
-The launcher creates an isolated Python environment and local secrets, starts PostgreSQL, applies migrations and seeds the directory. It uses an included Flutter build when present. After Dart source changes run `py start.py --rebuild`. The packaged archive should be extracted, rather than opened directly in a ZIP viewer.
+The Windows tasks use the Python launcher `py.exe` and require Python 3.10 or newer. If the project-local database is absent, start Docker Desktop or supply an existing synthetic PostgreSQL database. Flutter 3.38.5 or newer is required to rebuild Web assets, run Flutter checks or build Android. See the [Windows setup guide](docs/WINDOWS_DEVELOPMENT.md) for configuration and commands.
 
 ### Existing PostgreSQL instead of Docker
 

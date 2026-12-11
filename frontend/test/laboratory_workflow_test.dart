@@ -74,6 +74,23 @@ Future<void> tapText(WidgetTester t, String label) async {
 }
 
 void main() {
+  testWidgets('Technician records a campus quality incident from the phone layout',(t) async {
+    final api = LaboratoryFixture('lab_tech');
+    await openWorkspace(t,api);
+    await tapText(t,'Quality incidents');
+    await tapText(t,'Record quality incident');
+    await t.enterText(find.widgetWithText(TextFormField,'Nonconformity or incident'),'Synthetic label mismatch');
+    await tapText(t,'Save');
+    expect(api.writes.single.$1,'laboratory/quality-incidents/');
+    expect(api.writes.single.$2['description'],'Synthetic label mismatch');
+  });
+  testWidgets('Technician can select the overdue work queue',(t) async {
+    final api=LaboratoryFixture('lab_tech');
+    await openWorkspace(t,api);
+    await tapText(t,'All work');
+    await tapText(t,'Overdue');
+    expect(api.requests.any((uri)=>uri.path=='laboratory/worklist/' && uri.queryParameters['queue']=='overdue'),isTrue);
+  });
   for (final width in [390.0, 1080.0]) {
     testWidgets('Doctor reviews order and retries the original submission at width $width', (t) async {
       final api = LaboratoryFixture('doctor')..loseConfirmation = true;

@@ -29,3 +29,19 @@ No throughput target, clinical validation, regulatory approval, production secur
 ## 11 December 2026 active development checkpoint
 
 The 50001 extraction passed ZIP CRC and byte verification. Active backend source passed Python AST checks. The two historical Laboratory migrations match their source archive, and both merge dependencies exist. PostgreSQL 16.16 authenticated to carebridge_development on 127.0.0.1:55432. Django test and migration results are pending dependency installation. Flutter analysis, Web and Android builds require a compatible SDK. Earlier entries on this page retain their historical scope.
+
+### PostgreSQL and API verification
+
+| Check | Result |
+|---|---|
+| Pristine build 50001, python -m pytest -q -p no:cacheprovider --disable-warnings | 134 passed in 239.17 seconds |
+| Merged source, run-tests.ps1 -Suite backend | 145 passed in 266.74 seconds |
+| Django system checks and migration model checks | Passed for both verified migration histories |
+| Management command spectacular --validate --fail-on-warn | Passed after renaming the restored Laboratory review input |
+| Population check from the baseline database | 3 campuses, 100 departments and 624 doctors |
+| Laboratory 6001 backup and restore plus 50001 upgrade | Passed row-preservation checks documented in the [migration report](MASTER_MIGRATION_REPORT.md) |
+| Dart parser, dart format --output=none on restored Laboratory files | Parsed three files. This check covers source syntax. |
+
+The original bundled Flutter Web asset version is 50001. A rebuilt Web bundle, full widget suite, browser workflow and Android APK remain pending.
+
+The direct Windows launcher behind the VS Code tasks passed two startup and stop cycles on a dedicated port. It preserved an unrelated listener during the port-conflict test, rejected duplicate starts, served the bundled Flutter Web shell and returned the seeded department count. A subsequent start on port 8000 opened the browser and the app requested its bundled assets, session status and directory data successfully.

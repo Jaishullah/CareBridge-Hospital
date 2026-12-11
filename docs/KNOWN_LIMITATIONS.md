@@ -12,3 +12,5 @@ Non-referral orders are local requests. Laboratory 1.1, external results, report
 ## 11 December 2026 active development checkpoint
 
 The restored Laboratory backend needs current PostgreSQL migration, API and workflow testing. The project-local PostgreSQL connection was verified. The compatible Flutter installation and release builds remain pending. The [master checklist](MASTER_TASK_CHECKLIST.md) tracks outstanding integration and acceptance work.
+
+The subsequent merged Django verification passed 145 tests. The 50001 and Laboratory 6001 migration rehearsals passed the checks documented in the [migration report](MASTER_MIGRATION_REPORT.md). Flutter compilation, full browser acceptance and Android remain outstanding.

@@ -4046,14 +4046,41 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CriticalData'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CriticalData'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CriticalData'
-        required: true
+              anyOf:
+              - title: attempt
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  note:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - note
+              - title: escalate
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  note:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - note
+              - title: acknowledge
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                additionalProperties: false
+                required:
+                - request_key
+              description: Use the variant named by the action path segment.
       security:
       - cookieAuth: []
       responses:
@@ -4226,6 +4253,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/EquipmentData'
           description: ''
+  /api/v1/laboratory/equipment/{id}/history/:
+    get:
+      operationId: laboratory_equipment_history_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - laboratory
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEquipmentReviewDataList'
+          description: ''
   /api/v1/laboratory/items/{id}/{action}/:
     post:
       operationId: laboratory_items_create
@@ -4242,11 +4301,208 @@ paths:
         required: true
       tags:
       - laboratory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - title: collect
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  patient:
+                    type: integer
+                  notes:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - patient
+              - title: transfer
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  accession:
+                    type: string
+                    format: uuid
+                  destination:
+                    type: integer
+                additionalProperties: false
+                required:
+                - request_key
+                - accession
+                - destination
+              - title: receive
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  accession:
+                    type: string
+                    format: uuid
+                additionalProperties: false
+                required:
+                - request_key
+                - accession
+              - title: reject
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  accession:
+                    type: string
+                    format: uuid
+                  reason:
+                    type: string
+                    enum:
+                    - identification
+                    - damaged
+                    - volume
+                    - container
+                    - requirements
+                    - other
+                  notes:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - accession
+                - reason
+              - title: assign
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  staff:
+                    type: integer
+                additionalProperties: false
+                required:
+                - request_key
+                - staff
+              - title: enter
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  value:
+                    type: string
+                  flag:
+                    type: string
+                    enum:
+                    - unflagged
+                    - critical
+                    - outside
+                    - normal
+                    - indeterminate
+                    - unavailable
+                  basis:
+                    type: string
+                  comment:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+              - title: submit
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                additionalProperties: false
+                required:
+                - request_key
+              - title: correction
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  reason:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - reason
+              - title: approve
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                additionalProperties: false
+                required:
+                - request_key
+              - title: release
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                additionalProperties: false
+                required:
+                - request_key
+              - title: amend
+                type: object
+                properties:
+                  request_key:
+                    type: string
+                    format: uuid
+                  reason:
+                    type: string
+                additionalProperties: false
+                required:
+                - request_key
+                - reason
+              description: Use the variant named by the action path segment.
       security:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemData'
+          description: ''
+  /api/v1/laboratory/items/{id}/custody/:
+    get:
+      operationId: laboratory_items_custody_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - laboratory
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommunicationDataList'
+          description: ''
   /api/v1/laboratory/locations/:
     get:
       operationId: laboratory_locations_list
@@ -4349,7 +4605,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderDataList'
+          description: ''
     post:
       operationId: laboratory_orders_create
       tags:
@@ -4370,9 +4630,17 @@ paths:
       - cookieAuth: []
       responses:
         '201':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderData'
+          description: ''
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderData'
+          description: ''
   /api/v1/laboratory/orders/{id}/:
     get:
       operationId: laboratory_orders_retrieve
@@ -4388,7 +4656,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderData'
+          description: ''
   /api/v1/laboratory/orders/{id}/cancel/:
     post:
       operationId: laboratory_orders_cancel_create
@@ -4416,7 +4688,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderData'
+          description: ''
   /api/v1/laboratory/panels/:
     get:
       operationId: laboratory_panels_list
@@ -4588,6 +4864,90 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QCData'
+          description: ''
+  /api/v1/laboratory/quality-incidents/:
+    get:
+      operationId: laboratory_quality_incidents_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - laboratory
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIncidentDataList'
+          description: ''
+    post:
+      operationId: laboratory_quality_incidents_create
+      tags:
+      - laboratory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IncidentData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IncidentData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentData'
+          description: ''
+  /api/v1/laboratory/quality-incidents/{id}/review/:
+    post:
+      operationId: laboratory_quality_incidents_review_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - laboratory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LaboratoryIncidentReviewInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LaboratoryIncidentReviewInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LaboratoryIncidentReviewInput'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentData'
           description: ''
   /api/v1/laboratory/reports/:
     get:
@@ -4834,7 +5194,11 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedItemDataList'
+          description: ''
   /api/v1/locations/:
     get:
       operationId: locations_list
@@ -12176,6 +12540,10 @@ components:
           type: string
           format: date-time
           readOnly: true
+        acknowledgement_due:
+          type: string
+          format: date-time
+          nullable: true
         acknowledged_at:
           type: string
           format: date-time
@@ -12541,6 +12909,32 @@ components:
       - code
       - id
       - name
+    EquipmentReviewData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        equipment:
+          type: integer
+        actor:
+          type: integer
+        recorded:
+          type: string
+          format: date-time
+          readOnly: true
+        maintenance_note:
+          type: string
+          maxLength: 400
+        calibration_status:
+          type: string
+          maxLength: 12
+      required:
+      - actor
+      - calibration_status
+      - equipment
+      - id
+      - recorded
     EventData:
       type: object
       properties:
@@ -12650,6 +13044,50 @@ components:
       required:
       - held
       - note
+    IncidentData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        campus:
+          type: integer
+          readOnly: true
+        recorded_by:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          maxLength: 1000
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        corrective_action:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+      required:
+      - campus
+      - corrective_action
+      - created
+      - description
+      - id
+      - recorded_by
+      - reviewed_at
+      - reviewed_by
+      - status
     Input:
       type: object
       properties:
@@ -12717,6 +13155,118 @@ components:
       - doctor
       - reason
       - request_key
+    ItemData:
+      type: object
+      properties:
+        id:
+          type: integer
+        order:
+          type: integer
+        test:
+          type: integer
+        patient:
+          type: integer
+        patient_name:
+          type: string
+        doctor:
+          type: integer
+        doctor_name:
+          type: string
+        campus:
+          type: integer
+        origin:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        method:
+          type: string
+        unit:
+          type: string
+        reference_interval:
+          type: string
+        status:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        accession:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: integer
+          nullable: true
+        requires_specimen:
+          type: boolean
+        specimen_type:
+          type: string
+        result_type:
+          type: string
+        choices:
+          type: array
+          items:
+            type: string
+        actions:
+          type: array
+          items:
+            type: string
+        specimens:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        reports:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        result:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        critical_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriticalData'
+      required:
+      - accession
+      - actions
+      - assigned_to
+      - campus
+      - choices
+      - code
+      - critical_events
+      - doctor
+      - doctor_name
+      - due_at
+      - id
+      - method
+      - name
+      - order
+      - origin
+      - patient
+      - patient_name
+      - reference_interval
+      - reports
+      - requires_specimen
+      - result
+      - result_type
+      - specimen_type
+      - specimens
+      - status
+      - test
+      - unit
+    LaboratoryIncidentReviewInput:
+      type: object
+      properties:
+        corrective_action:
+          type: string
+          maxLength: 1000
+      required:
+      - corrective_action
     LaboratoryOrderInput:
       type: object
       properties:
@@ -13078,6 +13628,54 @@ components:
       - doctors
       - patients
       - requested
+    OrderData:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference:
+          type: string
+          format: uuid
+        patient:
+          type: integer
+        patient_name:
+          type: string
+        doctor:
+          type: integer
+        doctor_name:
+          type: string
+        origin:
+          type: integer
+        campus:
+          type: integer
+        appointment:
+          type: integer
+          nullable: true
+        status:
+          type: string
+        created:
+          type: string
+          format: date-time
+        can_cancel:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemData'
+      required:
+      - appointment
+      - campus
+      - can_cancel
+      - created
+      - doctor
+      - doctor_name
+      - id
+      - items
+      - origin
+      - patient
+      - patient_name
+      - reference
+      - status
     OrderInput:
       type: object
       properties:
@@ -13355,6 +13953,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EquipmentData'
+    PaginatedEquipmentReviewDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipmentReviewData'
     PaginatedEventDataList:
       type: object
       required:
@@ -13378,6 +13999,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventData'
+    PaginatedIncidentDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentData'
+    PaginatedItemDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemData'
     PaginatedLocationDataList:
       type: object
       required:
@@ -13493,6 +14160,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Notification'
+    PaginatedOrderDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderData'
     PaginatedPanelDataList:
       type: object
       required:
@@ -14064,6 +14754,16 @@ components:
           type: boolean
         permits_critical:
           type: boolean
+        qc_valid_minutes:
+          type: integer
+          maximum: 525600
+          minimum: 1
+          nullable: true
+        critical_ack_minutes:
+          type: integer
+          maximum: 525600
+          minimum: 1
+          nullable: true
     PatchedUser:
       type: object
       properties:
@@ -14950,6 +15650,16 @@ components:
           type: boolean
         permits_critical:
           type: boolean
+        qc_valid_minutes:
+          type: integer
+          maximum: 525600
+          minimum: 1
+          nullable: true
+        critical_ack_minutes:
+          type: integer
+          maximum: 525600
+          minimum: 1
+          nullable: true
       required:
       - campus
       - campus_name

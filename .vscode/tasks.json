@@ -1,0 +1,164 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CareBridge: Start",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--open"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--open"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Stop",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--stop"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--stop"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Verify environment",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--verify"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--verify"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Setup",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--setup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--setup"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Tests",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--test"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Build Web",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--build-web"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--build-web"
+        ]
+      }
+    },
+    {
+      "label": "CareBridge: Build Android debug APK",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/start.py",
+        "--build-android"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "py.exe",
+        "args": [
+          "-3",
+          "${workspaceFolder}/start.py",
+          "--build-android"
+        ]
+      }
+    }
+  ]
+}

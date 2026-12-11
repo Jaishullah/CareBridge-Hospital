@@ -43,12 +43,12 @@ class Incidents(Private, generics.ListCreateAPIView):
         audit(user,"quality_incident_opened",record,user.location_id)
 
 
-class ReviewInput(serializers.Serializer):
+class LaboratoryIncidentReviewInput(serializers.Serializer):
     corrective_action = serializers.CharField(max_length=1000)
 
 
 class IncidentReview(Private, generics.GenericAPIView):
-    serializer_class = ReviewInput
+    serializer_class = LaboratoryIncidentReviewInput
     queryset = QualityIncident.objects.all()
 
     @extend_schema(responses=IncidentData)

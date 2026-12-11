@@ -3,9 +3,12 @@
 - [x] Inventory and hash all supplied originals, verify ZIP structure and extract build 50001 independently.
 - [x] Record the integrated source checkpoint and compare historical migration lineages.
 - [x] Start a private PostgreSQL 16 development cluster on loopback.
-- [ ] Reproduce backend, Web and browser tests from a pristine 50001 extraction.
+- [x] Reproduce backend tests from a pristine 50001 extraction.
+- [ ] Reproduce Web and browser tests from a pristine 50001 extraction.
 - [ ] Complete individual source and acceptance evidence in the [requirements matrix](MASTER_REQUIREMENTS_MATRIX.md).
-- [ ] Verify Laboratory 6001 reconciliation against both migration branches and current role-scoped workflows.
+- [x] Verify Laboratory 6001 reconciliation against both migration histories and current role-scoped API tests.
+- [ ] Verify the restored Laboratory widgets and compiled browser workflows.
 - [ ] Complete the remaining domain and cross-module requirements.
-- [ ] Verify concurrency, recovery, performance, accessibility, the VS Code launch flow and Android.
+- [x] Verify Windows startup, readiness, duplicate detection, shutdown and restart through the command used by the VS Code tasks.
+- [ ] Verify outstanding concurrency, recovery, performance, accessibility and Android requirements.
 - [ ] Package an independently verified release and record checksums.

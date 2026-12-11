@@ -1,6 +1,6 @@
 # Next actions
 
-1. Complete project dependency installation. Run the Django checks and PostgreSQL suite from a baseline extraction using the private development environment.
-2. Rehearse and compare the Laboratory 6001 and integrated 50001 populated upgrade paths, then run the merged test suite and validate OpenAPI.
-3. Reconcile the restored Laboratory Flutter workflows, build the Web app and execute the assigned-role browser journeys.
-4. Continue through the master milestones and attach concrete verification to each requirement.
+1. Finish the compatible Flutter SDK setup and verify the restored Laboratory widget workflows, complete Flutter suite and Web build.
+2. Exercise the compiled browser workflows, rounding out staff roles, release controls and mobile layouts.
+3. Run Android debug builds and installation checks using the licensed Android SDK and the available emulator.
+4. Complete the remaining domain and cross-module requirements. Attach concrete acceptance evidence to each requirement and rerun the complete release checks before packaging.

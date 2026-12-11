@@ -66,13 +66,13 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0056 | L106 | Keep the 1.6 development line unless a different release version is explicitly authorized. | Pending individual verification |
 | CB01-0057 | L110 | 4. PRESERVE ALL ORIGINAL FILES | Pending individual verification |
 | CB01-0058 | L113 | Before modifying anything: | Pending individual verification |
-| CB01-0059 | L115 | - Calculate SHA-256 hashes of all archives. | Pending individual verification |
-| CB01-0060 | L116 | - Verify archive integrity. | Pending individual verification |
+| CB01-0059 | L115 | - Calculate SHA-256 hashes of all archives. | Verified in [source audit](MASTER_SOURCE_AUDIT.md) |
+| CB01-0060 | L116 | - Verify archive integrity. | Verified in [source audit](MASTER_SOURCE_AUDIT.md) |
 | CB01-0061 | L117 | - Detect duplicate archives. | Pending individual verification |
 | CB01-0062 | L118 | - Preserve original files unchanged. | Pending individual verification |
-| CB01-0063 | L119 | - Create an independent working directory. | Pending individual verification |
+| CB01-0063 | L119 | - Create an independent working directory. | Verified in [implementation progress](IMPLEMENTATION_PROGRESS.md) |
 | CB01-0064 | L120 | - Preserve existing user modifications. | Pending individual verification |
-| CB01-0065 | L121 | - Inspect Git status. | Pending individual verification |
+| CB01-0065 | L121 | - Inspect Git status. | Verified in [implementation progress](IMPLEMENTATION_PROGRESS.md) |
 | CB01-0066 | L122 | - Preserve historical migrations. | Pending individual verification |
 | CB01-0067 | L123 | - Create recoverable checkpoints. | Pending individual verification |
 | CB01-0068 | L124 | - Preserve existing database records. | Pending individual verification |
@@ -136,7 +136,7 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0126 | L208 | - Flutter tests | Pending individual verification |
 | CB01-0127 | L209 | - Playwright | Pending individual verification |
 | CB01-0128 | L210 | - Chromium | Pending individual verification |
-| CB01-0129 | L211 | - PostgreSQL integration tests | Pending individual verification |
+| CB01-0129 | L211 | - PostgreSQL integration tests | 145 backend tests passed in [test results](TEST_RESULTS.md) |
 | CB01-0130 | L213 | Interoperability: | Pending individual verification |
 | CB01-0131 | L214 | - HL7 FHIR R4 | Pending individual verification |
 | CB01-0132 | L215 | - HL7 ADT | Pending individual verification |
@@ -204,10 +204,10 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0194 | L300 | 2. Checks PostgreSQL. | Pending individual verification |
 | CB01-0195 | L301 | 3. Checks configuration. | Pending individual verification |
 | CB01-0196 | L302 | 4. Applies authorized development migrations. | Pending individual verification |
-| CB01-0197 | L303 | 5. Starts Django. | Pending individual verification |
-| CB01-0198 | L304 | 6. Verifies backend readiness. | Pending individual verification |
-| CB01-0199 | L305 | 7. Starts Flutter. | Pending individual verification |
-| CB01-0200 | L306 | 8. Opens the correct application URL. | Pending individual verification |
+| CB01-0197 | L303 | 5. Starts Django. | Verified in [test results](TEST_RESULTS.md) |
+| CB01-0198 | L304 | 6. Verifies backend readiness. | Verified in [test results](TEST_RESULTS.md) |
+| CB01-0199 | L305 | 7. Starts Flutter. | Bundled Web runtime verified in [test results](TEST_RESULTS.md) |
+| CB01-0200 | L306 | 8. Opens the correct application URL. | Verified in [test results](TEST_RESULTS.md) |
 | CB01-0201 | L307 | 9. Displays useful logs. | Pending individual verification |
 | CB01-0202 | L308 | 10. Reports understandable errors. | Pending individual verification |
 | CB01-0203 | L310 | Prevent duplicate processes, repeated browser tabs, port conflicts and infinite reload loops. | Pending individual verification |
@@ -805,7 +805,7 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0795 | L1144 | 21. Android build tests | Pending individual verification |
 | CB01-0796 | L1145 | 22. Android emulator tests | Pending individual verification |
 | CB01-0797 | L1146 | 23. Physical-device tests when authorized and available | Pending individual verification |
-| CB01-0798 | L1147 | 24. Backup and restore tests | Pending individual verification |
+| CB01-0798 | L1147 | 24. Backup and restore tests | Laboratory 6001 restore verified in [migration report](MASTER_MIGRATION_REPORT.md) |
 | CB01-0799 | L1148 | 25. Clean-installation tests | Pending individual verification |
 | CB01-0800 | L1150 | Use real Django and PostgreSQL for authoritative integration tests. | Pending individual verification |
 | CB01-0801 | L1153 | Do not fake test outcomes. | Pending individual verification |
