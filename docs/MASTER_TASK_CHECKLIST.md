@@ -7,7 +7,8 @@
 - [ ] Reproduce Web and browser tests from a pristine 50001 extraction.
 - [ ] Complete individual source and acceptance evidence in the [requirements matrix](MASTER_REQUIREMENTS_MATRIX.md).
 - [x] Verify Laboratory 6001 reconciliation against both migration histories and current role-scoped API tests.
-- [ ] Verify the restored Laboratory widgets and compiled browser workflows.
+- [x] Run the bundled Web browser workflows against the current backend.
+- [ ] Verify the restored Laboratory widgets and browser workflows against the rebuilt Web application.
 - [ ] Complete the remaining domain and cross-module requirements.
 - [x] Verify Windows startup, readiness, duplicate detection, shutdown and restart through the command used by the VS Code tasks.
 - [ ] Verify outstanding concurrency, recovery, performance, accessibility and Android requirements.

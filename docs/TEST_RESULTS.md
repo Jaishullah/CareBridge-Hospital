@@ -42,10 +42,16 @@ The 50001 extraction passed ZIP CRC and byte verification. Active backend source
 | Laboratory 6001 backup and restore plus 50001 upgrade | Passed row-preservation checks documented in the [migration report](MASTER_MIGRATION_REPORT.md) |
 | Dart parser, dart format --output=none on restored Laboratory files | Parsed three files. This check covers source syntax. |
 
-The original bundled Flutter Web asset version is 50001. A rebuilt Web bundle, full widget suite, browser workflow and Android APK remain pending.
+The original bundled Flutter Web asset version is 50001. A rebuilt Web bundle, full Flutter widget suite and Android APK remain pending. Browser results for the bundled Web assets appear below.
 
 The direct Windows launcher behind the VS Code tasks passed two startup and stop cycles on a dedicated port. It preserved an unrelated listener during the port-conflict test, rejected duplicate starts, served the bundled Flutter Web shell and returned the seeded department count. A subsequent start on port 8000 opened the browser and the app requested its bundled assets, session status and directory data successfully.
 
 The four synthetic API benchmarks passed in 102.96 seconds. The [performance report](PERFORMANCE_VERIFICATION.md) gives latency, sample sizes and dataset details. The bundled public home rendered at a true 390-pixel emulated phone viewport and requested directory data. The document and visual viewport measured 390 pixels, with a matching scroll width.
 
 A follow-up Chrome check verified Flutter home rendering at 360, 390, 768, 1024, 1440 and 1920 CSS pixels. At each tested width the document scroll width matched its visual viewport. The browser used the bundled Web build.
+
+### Bundled Web browser workflows
+
+Playwright 1.66.0 drove the installed Chrome against the bundled build 50001 frontend and current Django backend. Six cases passed in 353.07 seconds across the emergency reception, inpatient, Laboratory, nursing and radiology browser test files. Tests used a disposable PostgreSQL database.
+
+Run python -m pytest -q -p no:cacheprovider tests/browser_emergency.py tests/browser_inpatient.py tests/browser_laboratory.py tests/browser_nursing.py tests/browser_radiology.py from backend with the local database environment and CHROMIUM_EXECUTABLE configured. The browser log is .carebridge/browser-50001-current.log.
