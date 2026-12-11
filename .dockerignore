@@ -8,3 +8,4 @@
 **/build
 backend/staticfiles
 *.dump
+.carebridge/

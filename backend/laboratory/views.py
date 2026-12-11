@@ -91,6 +91,26 @@ class Worklist(Private,generics.ListAPIView):
     def get_queryset(self):
         params=self.request.query_params
         rows=scope_filters(hydrated(visible_items(self.request.user)),params,"order__campus_id","order__created")
+        queue = params.get("queue")
+        if queue=="overdue":
+            rows=rows.filter(due_at__lt=timezone.now()).exclude(status__in=("released","cancelled"))
+        elif queue=="assigned":
+            rows=rows.filter(assigned_to=self.request.user)
+        elif queue=="rejected":
+            rows=rows.filter(specimens__status="rejected").distinct()
+        elif queue in ("critical","late-critical"):
+            require(self.request.user,("doctor",REVIEWER,SUPERVISOR))
+            rows=rows.filter(critical_events__acknowledged_at__isnull=True,critical_events__isnull=False).distinct()
+            if queue=="late-critical":
+                open_events = LabCriticalEvent.objects.filter(acknowledged_at__isnull=True,acknowledgement_due__lte=timezone.now())
+                rows=rows.filter(pk__in=open_events.values("item_id"))
+        elif queue=="flagged":
+            require(self.request.user,(REVIEWER,SUPERVISOR))
+            rows=rows.filter(draft__isnull=False).exclude(draft__flag__in=("unflagged","normal"))
+        elif queue=="pending":
+            rows=rows.exclude(status__in=("released","cancelled"))
+        elif queue:
+            raise ValidationError({"queue":"Unknown work queue."})
         if raw:=params.get("test"):
             rows=rows.filter(test_id=checked_pk(raw,"test"))
         if raw:=params.get("accession"):
@@ -104,9 +124,28 @@ class Worklist(Private,generics.ListAPIView):
         return rows
 
 
+def action_schema(actions):
+    variants = []
+    for action in actions:
+        fields = ItemInput(action=action).fields
+        props = {}
+        for name, field in fields.items():
+            prop = {"type":"integer"} if name in ("patient","destination","staff") else {"type":"string"}
+            if name in ("request_key","accession"):
+                prop["format"] = "uuid"
+            if hasattr(field,"choices"):
+                prop["enum"] = list(field.choices)
+            props[name] = prop
+        variants.append({"title":action,"type":"object","properties":props,
+                         "additionalProperties":False,
+                         "required":[name for name, field in fields.items() if field.required]})
+    return {"application/json":{"anyOf":variants,"description":"Use the variant named by the action path segment."}}
+
+
 class ItemAction(Private,generics.GenericAPIView):
     serializer_class=ItemData
 
+    @extend_schema(request=action_schema(ROLE_ACTIONS), responses=ItemData)
     def post(self, request, pk, action):
         if action not in ROLE_ACTIONS:
             from django.http import Http404
@@ -148,6 +187,7 @@ class CriticalList(Private,generics.ListAPIView):
 
 class CriticalAction(Private,generics.GenericAPIView):
     serializer_class=CriticalData
+    @extend_schema(request=action_schema(("attempt","escalate","acknowledge")), responses=CriticalData)
     def post(self,request,pk,action):
         if action not in ("attempt","escalate","acknowledge"):
             from django.http import Http404
@@ -165,3 +205,13 @@ class CommunicationHistory(Private, generics.ListAPIView):
         alarm = get_object_or_404(LabCriticalEvent, pk=self.kwargs["pk"],
                                   item__order__in=visible_orders(user))
         return LabEvent.objects.filter(item_id=alarm.item_id, data__critical=alarm.pk).order_by("-pk")
+
+
+class CustodyHistory(Private, generics.ListAPIView):
+    serializer_class = CommunicationData
+
+    def get_queryset(self):
+        user = self.request.user
+        require(user, ("doctor", "lab_collector", "lab_tech", REVIEWER, SUPERVISOR))
+        item = get_object_or_404(visible_items(user), pk=self.kwargs["pk"])
+        return LabEvent.objects.filter(item=item,kind__in=("collect","transfer","receive","reject")).order_by("-pk")

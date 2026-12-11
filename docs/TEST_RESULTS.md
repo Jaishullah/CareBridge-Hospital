@@ -24,3 +24,8 @@ The archived release before the enterprise changes used care migrations through 
 Run `python -m pytest -q` from backend/ against a disposable PostgreSQL service with the project's Django environment. The database account needs permission to create its isolated test database. Run `flutter analyze`, `flutter test` and `flutter build web --release` from frontend/. Exercise a populated prior schema before upgrading a deployed installation. Check authentication, booking, dispensing, reconciliation and transfer behavior using distinct synthetic accounts.
 
 No throughput target, clinical validation, regulatory approval, production security assessment, WCAG conformance certification or hardware compatibility result follows from these suites.
+
+
+## 11 December 2026 active development checkpoint
+
+The 50001 extraction passed ZIP CRC and byte verification. Active backend source passed Python AST checks. The two historical Laboratory migrations match their source archive, and both merge dependencies exist. PostgreSQL 16.16 authenticated to carebridge_development on 127.0.0.1:55432. Django test and migration results are pending dependency installation. Flutter analysis, Web and Android builds require a compatible SDK. Earlier entries on this page retain their historical scope.

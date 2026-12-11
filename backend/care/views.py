@@ -384,7 +384,7 @@ class Users(mixins.ListModelMixin,viewsets.GenericViewSet):
         location = request.data.get("location",user.location_id)
         if location is not None and not m.HospitalLocation.objects.filter(pk=checked_pk(location,"location")).exists():
             raise ValidationError("Unknown location.")
-        if target in ("auditor","admin","receptionist","pharmacist","pharmacy_tech","pharmacy_manager","nurse","admissions","bed_manager","ward_manager","housekeeping") and not location:
+        if target in ("auditor","admin","receptionist","pharmacist","pharmacy_tech","pharmacy_manager","nurse","admissions","bed_manager","ward_manager","housekeeping", *m.User.LAB_ROLES) and not location:
             raise ValidationError("Assign a campus.")
         user.role, user.location_id = target, location
         user.save(update_fields=["role","location"])

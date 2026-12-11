@@ -29,6 +29,8 @@ class LabTest(models.Model):
     turnaround_minutes = models.PositiveIntegerField(default=1440)
     active = models.BooleanField(default=True)
     requires_qc = models.BooleanField(default=True)
+    qc_valid_minutes = models.PositiveIntegerField(null=True, blank=True)
+    critical_ack_minutes = models.PositiveIntegerField(null=True, blank=True)
     permits_critical = models.BooleanField(default=False)
 
     class Meta:

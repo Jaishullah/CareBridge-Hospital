@@ -14,3 +14,4 @@ frontend/.idea/
 *.log
 *.dump
 *.iml
+.carebridge/

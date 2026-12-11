@@ -1,4 +1,5 @@
 """Transactional services for synthetic laboratory orders and reports."""
+from datetime import timedelta
 import hashlib
 import json
 import uuid
@@ -80,7 +81,7 @@ def order_tests(user, data, *, ed_visit=None):
     order=LabOrder.objects.create(encounter=ed_visit.encounter if ed_visit else None,patient_id=patient,doctor=user,appointment=visit,origin=origin,campus=campus,notes=data["notes"])
     for t in tests:
         fields={k:getattr(t,k) for k in ("name","code","method","unit","reference_interval","requires_specimen","requires_qc","specimen_type","result_type","choices")}
-        LabOrderItem.objects.create(order=order,test=t,**fields)
+        LabOrderItem.objects.create(order=order,test=t,due_at=order.created+timedelta(minutes=t.turnaround_minutes),**fields)
     event(order,user,"ordered")
     LabRequest.objects.create(order=order,**record)
     return order,True
@@ -115,8 +116,13 @@ def sync(order):
 
 
 def entry(item,user,data):
-    value=data["value"]
-    if item.result_type=="numeric":
+    value=data.get("value","")
+    unavailable = data.get("flag")=="unavailable"
+    if unavailable and value:
+        raise ValidationError({"value":"Leave the value empty when the result is unavailable."})
+    if not unavailable and not value:
+        raise ValidationError({"value":"Enter a result or document why it is unavailable."})
+    if not unavailable and item.result_type=="numeric":
         try:
             number=Decimal(value)
             if not number.is_finite() or len(number.as_tuple().digits)>30 or abs(number.as_tuple().exponent)>30:
@@ -124,7 +130,7 @@ def entry(item,user,data):
             value=format(number,"f")
         except InvalidOperation:
             raise ValidationError({"value":"Enter a finite decimal with at most 30 digits and an exponent within ±30."})
-    elif item.result_type=="categorical" and value not in item.choices:
+    elif not unavailable and item.result_type=="categorical" and value not in item.choices:
         raise ValidationError({"value":"Select a configured category."})
     flag=data.get("flag","unflagged")
     basis=data.get("basis","")
@@ -143,6 +149,8 @@ def quality_gate(item):
         qc=LabQualityControl.objects.filter(test=catalog,campus_id=item.order.campus_id).order_by("-pk").first()
         if qc is None or qc.status!="pass":
             raise Conflict("A passing quality-control review is required for this test.")
+        if catalog.qc_valid_minutes and qc.created + timedelta(minutes=catalog.qc_valid_minutes) <= timezone.now():
+            raise Conflict("The configured quality-control review period has expired.")
 
 
 def approve(item,user):
@@ -170,7 +178,10 @@ def approve(item,user):
     report=LabReport.objects.create(reference=sid,item=item,version=version,reviewer=user,snapshot=snap,approved_at=now)
     item.status="approved"
     if result.flag=="critical":
-        critical=LabCriticalEvent.objects.create(item=item,report=report,recipient_id=order.doctor_id)
+        minutes = item.test.critical_ack_minutes
+        deadline = now + timedelta(minutes=minutes) if minutes else None
+        critical=LabCriticalEvent.objects.create(item=item,report=report,recipient_id=order.doctor_id,
+                                                 acknowledgement_due=deadline)
         notice(order.doctor_id,"Laboratory communication requires your acknowledgement in the laboratory workspace.")
         event(order,user,"critical_opened",item,critical=critical.pk,channel="in_app",report=report.pk)
     else:
@@ -198,7 +209,7 @@ def transition(user,item_id,action,data):
             raise ValidationError({"patient":"The verified patient must match the order."})
         specimen=LabSpecimen.objects.create(item=item,campus_id=order.origin_id,collected_by=user,notes=data.get("notes",""))
         item.status="collected"
-        details["accession"]=str(specimen.accession)
+        details.update(accession=str(specimen.accession),campus=order.origin_id,notes=specimen.notes)
     elif action in ("transfer","receive","reject"):
         specimen=get_object_or_404(LabSpecimen.objects.select_for_update().exclude(status="rejected"),item=item,accession=data["accession"])
         details["accession"]=str(specimen.accession)
@@ -209,6 +220,7 @@ def transition(user,item_id,action,data):
             details.update(origin=order.origin_id,destination=order.campus_id)
             specimen.status=item.status="in_transit"
         elif action=="receive":
+            details["campus"]=order.campus_id
             specimen.received_by=user
             specimen.received_at=timezone.now()
             specimen.status=item.status="received"

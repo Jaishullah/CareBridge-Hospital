@@ -12,12 +12,18 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.types import OpenApiTypes
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.permissions import IsAuthenticated
 
 from .catalog_api import audit
 from .models import LabSpecimen
 from .permissions import require, visible_items, visible_reports
+
+
+class LaboratoryDownloadThrottle(UserRateThrottle):
+    scope = "lab_document"
+    rate = "120/minute"
 
 
 def private_pdf(content, filename, inline):
@@ -64,6 +70,7 @@ def render_report(report):
 @extend_schema(responses={(200, "application/pdf"):OpenApiTypes.BINARY})
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([LaboratoryDownloadThrottle])
 def report_file(request, reference):
     report = get_object_or_404(visible_reports(request.user).select_related('item__order'), reference=reference)
     data = render_report(report)
@@ -74,6 +81,7 @@ def report_file(request, reference):
 @extend_schema(responses={(200, "application/pdf"):OpenApiTypes.BINARY})
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([LaboratoryDownloadThrottle])
 def specimen_label(request, accession):
     require(request.user, ('lab_collector','lab_tech','lab_supervisor'))
     specimen = get_object_or_404(LabSpecimen.objects.filter(item__in=visible_items(request.user)), accession=accession)

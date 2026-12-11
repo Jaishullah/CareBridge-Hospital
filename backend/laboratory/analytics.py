@@ -62,7 +62,11 @@ def analytics(request):
     labs = LabTest.objects.filter(active=True,requires_qc=True)
     if campus:
         labs = labs.filter(campus_id=campus)
-    labs = labs.annotate(last_qc=Subquery(LabQualityControl.objects.filter(test=OuterRef('pk')).order_by('-pk').values('status')[:1]))
+    latest = LabQualityControl.objects.filter(test=OuterRef("pk"),campus_id=OuterRef("campus_id")).order_by("-pk")
+    labs = labs.annotate(last_qc=Subquery(latest.values("status")[:1]),
+                         last_review=Subquery(latest.values("created")[:1]))
+    expired = Q(qc_valid_minutes__isnull=False,
+                last_review__lte=timezone.now() - F("qc_valid_minutes") * timedelta(minutes=1))
     completed = orders.filter(status__in=['completed','released'])
     return private(Response({
         'total_orders':orders.count(), 'pending_orders':orders.exclude(status__in=['completed','released','cancelled']).count(),
@@ -70,7 +74,7 @@ def analytics(request):
         'awaiting_review':items.filter(status='submitted').count(),
         'unacknowledged_critical_events':LabCriticalEvent.objects.filter(item__in=items,acknowledged_at__isnull=True).count(),
         'average_turnaround_minutes':mean_minutes(LabReport.objects.filter(item__in=items, version=1, released_at__isnull=False)),
-        'qc_holds':labs.filter(Q(last_qc__isnull=True)|Q(last_qc__in=['hold','fail'])).count(),
+        'qc_holds':labs.filter(Q(last_qc__isnull=True)|Q(last_qc__in=['hold','fail'])|expired).count(),
         'by_campus':[{'campus':r['campus_id'],'name':r['campus__name'],'count':r['count']} for r in grouped(orders,'campus_id','campus__name')],
         'by_department':[{'department':r['test__department_id'],'name':r['test__department__name'] or 'Unassigned','count':r['count']} for r in grouped(items,'test__department_id','test__department__name')],
     }))

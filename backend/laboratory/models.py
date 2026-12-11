@@ -38,6 +38,7 @@ class LabOrderItem(models.Model):
     choices = models.JSONField(default=list)
     reference_interval = models.CharField(max_length=300, blank=True)
     status = models.CharField(max_length=24, default="ordered", db_index=True)
+    due_at = models.DateTimeField(null=True, db_index=True)
     assigned_to = models.ForeignKey("care.User", on_delete=P, null=True, related_name="+")
     amendment_reason = models.CharField(max_length=500, blank=True)
     updated = models.DateTimeField(auto_now=True)
@@ -90,6 +91,7 @@ class LabReport(models.Model):
 
 
 class LabCriticalEvent(models.Model):
+    acknowledgement_due = models.DateTimeField(null=True, db_index=True)
     item = models.ForeignKey(LabOrderItem, on_delete=P, related_name="critical_events")
     report = models.OneToOneField(LabReport, on_delete=P)
     recipient = models.ForeignKey("care.User", on_delete=P, related_name="lab_critical_events")
@@ -120,3 +122,28 @@ class LabRequest(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["actor", "key"], name="lab_actor_request_key")]
+
+
+class QualityIncident(models.Model):
+    campus = models.ForeignKey("care.HospitalLocation", on_delete=P)
+    recorded_by = models.ForeignKey("care.User", on_delete=P, related_name="+")
+    description = models.CharField(max_length=1000)
+    created = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey("care.User", null=True, on_delete=P, related_name="+")
+    reviewed_at = models.DateTimeField(null=True)
+    corrective_action = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["campus","reviewed_at","-id"])]
+
+
+class EquipmentReview(models.Model):
+    equipment = models.ForeignKey("laboratory.LabEquipment", on_delete=P)
+    actor = models.ForeignKey("care.User", on_delete=P)
+    recorded = models.DateTimeField(auto_now_add=True)
+    maintenance_note = models.CharField(max_length=400, blank=True)
+    calibration_status = models.CharField(max_length=12)
+
+    class Meta:
+        ordering = ["-id"]

@@ -89,3 +89,5 @@ import json
 RIS_ARCHIVES = json.loads(os.environ.get("RIS_ARCHIVES_JSON","{}"))
 
 SPECTACULAR_SETTINGS["POSTPROCESSING_HOOKS"].append("radiology.schema.command_contracts")
+
+LABORATORY_DEMO_POLICY_WINDOWS = os.getenv("LABORATORY_DEMO_POLICY_WINDOWS") == "1"

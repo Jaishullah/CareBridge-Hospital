@@ -21,7 +21,8 @@ class HospitalLocation(models.Model):
 
 
 class User(AbstractUser):
-    ROLES = ["patient", "doctor", "nurse", "admissions", "bed_manager", "ward_manager", "housekeeping", "receptionist", "pharmacist", "pharmacy_tech", "pharmacy_manager", "auditor", "admin", "system_admin", "radiologist", "rad_tech", "rad_scheduler", "lab_collector", "lab_tech", "lab_reviewer", "lab_supervisor"]
+    LAB_ROLES = ("lab_collector", "lab_tech", "lab_reviewer", "lab_supervisor")
+    ROLES = ["patient", "doctor", "nurse", "admissions", "bed_manager", "ward_manager", "housekeeping", "receptionist", "pharmacist", "pharmacy_tech", "pharmacy_manager", "auditor", "admin", "system_admin", "radiologist", "rad_tech", "rad_scheduler", *LAB_ROLES]
     role = models.CharField(max_length=16, choices=[(r,r) for r in ROLES], default="patient")
     location = models.ForeignKey(HospitalLocation, null=True, blank=True, on_delete=models.PROTECT)
 

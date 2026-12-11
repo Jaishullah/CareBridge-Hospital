@@ -38,10 +38,10 @@ class ItemInput(Input):
         super().__init__(*args, **kwargs)
         required = {
             "collect": ("patient",), "transfer": ("accession","destination"), "receive": ("accession",),
-            "reject": ("accession","reason"), "enter": ("value",), "correction": ("reason",),
+            "reject": ("accession","reason"), "correction": ("reason",),
             "amend": ("reason",), "attempt": ("note",), "escalate": ("note",), "assign": ("staff",),
         }.get(action, ())
-        optional = {"collect":("notes",), "reject":("notes",), "enter":("flag","basis","comment")}.get(action, ())
+        optional = {"collect":("notes",), "reject":("notes",), "enter":("value","flag","basis","comment")}.get(action, ())
         for name in (*required, *optional):
             kw = {"required": name in required}
             if name == "accession":
@@ -49,7 +49,7 @@ class ItemInput(Input):
             elif name in ("patient","destination","staff"):
                 field = s.IntegerField(min_value=1, **kw)
             elif name == "flag":
-                field = s.ChoiceField(choices=["unflagged","critical","outside","normal","indeterminate"], **kw)
+                field = s.ChoiceField(choices=["unflagged","critical","outside","normal","indeterminate","unavailable"], **kw)
             elif name == "reason" and action=="reject":
                 field = s.ChoiceField(choices=["identification","damaged","volume","container","requirements","other"], **kw)
             else:
@@ -86,16 +86,44 @@ class CriticalData(s.ModelSerializer):
 
     class Meta:
         model = LabCriticalEvent
-        fields = ("id","item","report","recipient","created","acknowledged_at","acknowledged")
+        fields = ("id","item","report","recipient","created","acknowledgement_due","acknowledged_at","acknowledged")
 
 
 class ItemData(s.Serializer):
+    id = s.IntegerField()
+    order = s.IntegerField()
+    test = s.IntegerField()
+    patient = s.IntegerField()
+    patient_name = s.CharField()
+    doctor = s.IntegerField()
+    doctor_name = s.CharField()
+    campus = s.IntegerField()
+    origin = s.IntegerField()
+    code = s.CharField()
+    name = s.CharField()
+    method = s.CharField()
+    unit = s.CharField()
+    reference_interval = s.CharField()
+    status = s.CharField()
+    due_at = s.DateTimeField(allow_null=True)
+    accession = s.UUIDField(allow_null=True)
+    assigned_to = s.IntegerField(allow_null=True)
+    requires_specimen = s.BooleanField()
+    specimen_type = s.CharField()
+    result_type = s.CharField()
+    choices = s.ListField(child=s.CharField())
+    actions = s.ListField(child=s.CharField())
+    specimens = s.ListField(child=s.DictField())
+    reports = s.ListField(child=s.DictField())
+    result = s.DictField(allow_null=True)
+    critical_events = CriticalData(many=True)
+
     def to_representation(self, item):
         user = self.context["request"].user
         role = user.effective_role
         order = item.order
         row = {k:getattr(item,k) for k in ("id","code","name","method","unit","requires_specimen","specimen_type","result_type","choices","status","reference_interval")}
-        row.update(order=order.pk,test=item.test_id,patient=order.patient_id,patient_name=label(order.patient),
+        row.update(due_at=item.due_at,order=order.pk,test=item.test_id,patient=order.patient_id,patient_name=label(order.patient),
                    doctor=order.doctor_id,doctor_name=label(order.doctor),campus=order.campus_id,origin=order.origin_id,
                    assigned_to=item.assigned_to_id,actions=[a for a in ROLE_ACTIONS if eligible(item,user,a)])
         specimens = list(item.specimens.all())
@@ -120,6 +148,20 @@ class ItemData(s.Serializer):
 
 
 class OrderData(s.Serializer):
+    id = s.IntegerField()
+    reference = s.UUIDField()
+    patient = s.IntegerField()
+    patient_name = s.CharField()
+    doctor = s.IntegerField()
+    doctor_name = s.CharField()
+    origin = s.IntegerField()
+    campus = s.IntegerField()
+    appointment = s.IntegerField(allow_null=True)
+    status = s.CharField()
+    created = s.DateTimeField()
+    can_cancel = s.BooleanField()
+    items = ItemData(many=True)
+
     def to_representation(self, order):
         items=list(order.items.all())
         user=self.context["request"].user

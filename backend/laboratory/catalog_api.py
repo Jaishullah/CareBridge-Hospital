@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from rest_framework import filters, mixins, serializers, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -53,10 +54,18 @@ class TestData(serializers.ModelSerializer):
         fields = ('id','campus','campus_name','department','category','category_name','code','name',
                   'description','requires_specimen','specimen_type','collection_requirements','result_type',
                   'choices','unit','method','reference_interval','interval_source','turnaround_minutes',
-                  'active','requires_qc','permits_critical')
-        extra_kwargs = {'turnaround_minutes': {'min_value':1,'max_value':525600}}
+                  'active','requires_qc','permits_critical','qc_valid_minutes','critical_ack_minutes')
+        extra_kwargs = {k:{'min_value':1,'max_value':525600} for k in ('turnaround_minutes','qc_valid_minutes','critical_ack_minutes')}
 
     def validate(self, data):
+        for key in ("qc_valid_minutes", "critical_ack_minutes"):
+            if (
+                data.get(key) is not None
+                and data[key] != getattr(self.instance, key, None)
+                and not settings.LABORATORY_DEMO_POLICY_WINDOWS
+            ):
+                raise ValidationError({key: "Configure policy windows only in an approved synthetic environment."})
+
         def field(k, default=None):
             return data.get(k, getattr(self.instance, k, default))
         campus = field('campus')
@@ -206,6 +215,17 @@ class Equipment(CatalogView):
     permission_classes = (IsAuthenticated,)
     serializer_class = EquipmentData
     queryset = LabEquipment.objects.select_related('campus')
+
+    def write(self, serializer, existing=None):
+        previous = (existing.maintenance_note, existing.calibration_status) if existing else None
+        super().write(serializer, existing)
+        equipment = serializer.instance
+        current = (equipment.maintenance_note, equipment.calibration_status)
+        if current != previous:
+            from .models import EquipmentReview
+            EquipmentReview.objects.create(equipment=equipment, actor=self.request.user,
+                                          maintenance_note=equipment.maintenance_note,
+                                          calibration_status=equipment.calibration_status)
 
     def check_permissions(self, request):
         super().check_permissions(request)
