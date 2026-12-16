@@ -1,4 +1,19 @@
-# CareBridge Hospital 1.6 — Emergency Department
+# CareBridge Hospital 1.6
+
+CareBridge is a hospital operations platform built with Flutter, Django, and PostgreSQL. Its staff workspaces cover emergency care, electronic health records, inpatient care, nursing, laboratory, radiology, and pharmacy.
+
+## Screenshots
+
+The screenshots use fictional records.
+
+**Physician workspace** ? Open the patient chart, write a prescription, or order laboratory tests from a confirmed appointment.
+
+[![Physician workspace with the module sidebar and a confirmed appointment](docs/screenshots/physician-workspace.png)](docs/screenshots/physician-workspace.png)
+
+| Emergency result follow-up | Pharmacy prescriptions |
+| --- | --- |
+| [![Emergency workspace with an assigned follow-up and a released laboratory result](docs/screenshots/emergency-result-follow-up.png)](docs/screenshots/emergency-result-follow-up.png) | [![Pharmacy view with a pending fictional prescription and its history action](docs/screenshots/pharmacy-prescription.png)](docs/screenshots/pharmacy-prescription.png) |
+| The assigned physician reviews a released lab result after an emergency visit. | The physician checks the status and history of a prescription. |
 
 **Integrated portfolio build `1.6.0+50005`** for synthetic development. The Emergency result follow-up workspace shows incoming handovers, assigned cases, and released findings. Start with [Windows development](docs/WINDOWS_DEVELOPMENT.md), the [current requirements matrix](docs/MASTER_REQUIREMENTS_MATRIX.md), and the [test results](docs/TEST_RESULTS.md). The [build 50000 verification report](CareBridge-1.6-Verification-Report.md) records historical evidence.
 
