@@ -10,6 +10,16 @@ The screenshots use fictional records.
 
 [![CareBridge public homepage with doctor search, an appointment booking button, and hospital specialties](docs/screenshots/public-homepage.png)](docs/screenshots/public-homepage.png)
 
+### Android app
+
+The native Android app was captured on an Android 14 phone emulator using fictional directory and appointment data.
+
+| Home | Doctor directory | Doctor profile |
+| --- | --- | --- |
+| [![CareBridge on Android with doctor search and appointment booking](docs/screenshots/android-homepage.png)](docs/screenshots/android-homepage.png) | [![Android doctor directory with filters and a cardiology result](docs/screenshots/android-doctor-directory.png)](docs/screenshots/android-doctor-directory.png) | [![Android doctor profile with the next available opening and an appointment request button](docs/screenshots/android-doctor-profile.png)](docs/screenshots/android-doctor-profile.png) |
+
+### Staff workspaces
+
 **Physician workspace** shows a confirmed appointment with actions to open the patient chart, write a prescription, and order laboratory tests.
 
 [![Physician workspace with the module sidebar and a confirmed appointment](docs/screenshots/physician-workspace.png)](docs/screenshots/physician-workspace.png)
