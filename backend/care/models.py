@@ -216,10 +216,26 @@ class PharmacyLot(models.Model):
         ]
 
 
+EMAR_TRAINING_MEDICINE_CODE = "TRAIN-EMAR-01"
+
+
+class PrescriptionQuerySet(models.QuerySet):
+    def for_patient(self, patient_id):
+        return self.filter(Q(appointment__patient_id=patient_id) | Q(ed_visit__patient_id=patient_id))
+
+    def patient_portal(self, patient_id):
+        return self.for_patient(patient_id).filter(
+            Q(appointment__isnull=False)
+            | Q(ed_visit__temporary=False, ed_visit__encounter__signed__isnull=False)
+        )
+
+
 class Prescription(models.Model):
+    objects = PrescriptionQuerySet.as_manager()
     location = models.ForeignKey(HospitalLocation, on_delete=models.PROTECT)
     request_key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
-    appointment = models.ForeignKey(Appointment, on_delete=models.PROTECT)
+    appointment = models.ForeignKey(Appointment, null=True, blank=True, on_delete=models.PROTECT)
+    ed_visit = models.ForeignKey("emergency.Visit", null=True, blank=True, on_delete=models.PROTECT)
     medicine = models.ForeignKey(Medicine, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField()
     dispensed_quantity = models.PositiveIntegerField(default=0)
@@ -235,7 +251,18 @@ class Prescription(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gt=0) & Q(dispensed_quantity__lte=models.F("quantity")), name="rx_quantity_bounds"),
+            models.CheckConstraint(
+                condition=(
+                    Q(appointment__isnull=False, ed_visit__isnull=True)
+                    | Q(appointment__isnull=True, ed_visit__isnull=False)
+                ),
+                name="rx_one_origin",
+            ),
         ]
+
+    @property
+    def patient(self):
+        return self.appointment.patient if self.appointment_id else self.ed_visit.patient
 
 
 class BatchRecall(models.Model):

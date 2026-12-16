@@ -17,9 +17,14 @@ class Command(BaseCommand):
         parser.add_argument("--staff", nargs="+", required=True)
         parser.add_argument("--triage", nargs="*", default=[])
         parser.add_argument("--spaces", nargs="+", required=True)
+        parser.add_argument("--area", help="Treatment area for the listed spaces.")
 
     @transaction.atomic
-    def handle(self, department, unit, staff, triage, spaces, **options):
+    def handle(self, department, unit, staff, triage, spaces, area=None, **options):
+        if area is not None:
+            area = area.strip()
+            if not area or len(area) > 80:
+                raise CommandError("Enter a treatment area of 1 to 80 characters.")
         dept = Department.objects.get(pk=department)
         record, _ = Unit.objects.get_or_create(department=dept, name=unit)
         if set(triage) - set(staff):
@@ -54,7 +59,12 @@ class Command(BaseCommand):
                 },
             )
         for label in spaces:
-            Space.objects.get_or_create(unit=record, label=label)
+            if area is None:
+                Space.objects.get_or_create(unit=record, label=label)
+            else:
+                Space.objects.update_or_create(
+                    unit=record, label=label, defaults={"area": area}
+                )
         self.stdout.write(
             f"Configured training unit {record.pk}. Duty grants expire in 24 hours."
         )

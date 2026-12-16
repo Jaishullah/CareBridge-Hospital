@@ -67,7 +67,8 @@ class ActivityEvent(models.Model):
 
 class Order(models.Model):
     prescription = models.OneToOneField("care.Prescription",on_delete=P)
-    stay = models.ForeignKey("inpatient.Stay",on_delete=P)
+    stay = models.ForeignKey("inpatient.Stay", null=True, on_delete=P)
+    ed_visit = models.ForeignKey("emergency.Visit", null=True, on_delete=P)
     amount = models.DecimalField(max_digits=12,decimal_places=4)
     unit = models.CharField(max_length=40)
     route = models.CharField(max_length=80)
@@ -76,6 +77,18 @@ class Order(models.Model):
     reviewer = models.ForeignKey("care.User",null=True,on_delete=P,related_name="+")
     state = models.CharField(max_length=24,default="clarified")
     revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(stay__isnull=False, ed_visit__isnull=True)
+                    | Q(stay__isnull=True, ed_visit__isnull=False)
+                ),
+                name="nm_order_one_care_context",
+            ),
+        ]
+
 
 class Occurrence(models.Model):
     order = models.ForeignKey(Order,on_delete=P)
@@ -87,15 +100,36 @@ class Occurrence(models.Model):
 class Verification(models.Model):
     occurrence = models.ForeignKey(Occurrence,on_delete=P)
     actor = models.ForeignKey("care.User",on_delete=P)
-    placement = models.ForeignKey("inpatient.Assignment",on_delete=P)
+    placement = models.ForeignKey("inpatient.Assignment", null=True, on_delete=P)
+    ed_assignment = models.ForeignKey("ehr.NursingAssignment", null=True, on_delete=P)
     version = models.PositiveIntegerField()
     matched = models.BooleanField()
     method = models.CharField(max_length=20)
     created = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(placement__isnull=False, ed_assignment__isnull=True)
+                    | Q(placement__isnull=True, ed_assignment__isnull=False)
+                ),
+                name="nm_verify_one_care_context",
+            ),
+        ]
+
+
+class EDMedicationChecker(models.Model):
+    verification = models.OneToOneField(Verification, on_delete=P)
+    nurse = models.ForeignKey("care.User", on_delete=P, related_name="+")
+    assigned_by = models.ForeignKey("care.User", on_delete=P, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+
 class Administration(models.Model):
     occurrence = models.OneToOneField(Occurrence,on_delete=P)
-    placement = models.ForeignKey("inpatient.Assignment",on_delete=P)
+    placement = models.ForeignKey("inpatient.Assignment", null=True, on_delete=P)
+    ed_assignment = models.ForeignKey("ehr.NursingAssignment", null=True, on_delete=P)
     actor = models.ForeignKey("care.User",on_delete=P)
     verification = models.ForeignKey(Verification,on_delete=P,null=True)
     version = models.PositiveIntegerField()
@@ -107,6 +141,18 @@ class Administration(models.Model):
     supply = models.ForeignKey("care.PharmacyEvent",null=True,on_delete=P)
     occurred = models.DateTimeField()
     recorded = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(placement__isnull=False, ed_assignment__isnull=True)
+                    | Q(placement__isnull=True, ed_assignment__isnull=False)
+                ),
+                name="nm_admin_one_care_context",
+            ),
+        ]
+
 
 class Correction(models.Model):
     original = models.ForeignKey(Administration,on_delete=P)

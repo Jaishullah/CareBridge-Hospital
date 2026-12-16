@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 from django.http import Http404
@@ -13,6 +13,7 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from care.models import AuditEvent, Doctor, Notification, PatientProfile, User
 from ehr.models import Encounter, NursingAssignment, Entry
 from inpatient.models import Stay, Request as AdmissionRequest
+from . import campus_transfers, consultations, departures, observations, operations, resuscitation, result_followups, safeguarding
 from .models import Appointment, Event, IdentityLink, Placement, Receipt, Space, Visit
 
 
@@ -21,8 +22,11 @@ class Conflict(APIException):
 
 
 ROLES = {
+    **{action: {"doctor"} for action in campus_transfers.ACTIONS},
+    **{action: {"ward_manager"} for action in operations.CAPACITY_ACTIONS | operations.SURGE_ACTIONS},
     "review-discharge": {"doctor"},
     "close-followup": {"doctor"},
+    **{action: {"doctor"} for action in result_followups.ACTIONS},
     "offer-coverage": {"doctor"},
     "accept-coverage": {"doctor"},
     "review-link": {"admissions"},
@@ -34,6 +38,9 @@ ROLES = {
     "clean": {"housekeeping"},
     "discharge-summary": {"doctor"},
     "correct-decision": {"doctor"},
+    "correct-departure": {"doctor", "ward_manager"},
+    "consultation-deadline": {"doctor"},
+    "escalate-consultation": {"doctor"},
     "laboratory-order": {"doctor"},
     "decide": {"doctor"},
     "accept-transfer": {"doctor"},
@@ -60,10 +67,8 @@ def grants(actor):
         }
     ):
         return Appointment.objects.none()
-    return Appointment.objects.filter(
-        user=actor,
-        unit__department__location_id=actor.location_id,
-        expires__gt=timezone.now(),
+    return operations.active_duties().filter(
+        user=actor, unit__department__location_id=actor.location_id,
     )
 
 
@@ -102,8 +107,7 @@ def target_staff(unit, role, pk):
         location_id=unit.department.location_id,
         is_superuser=False,
         is_active=True,
-        ed_grants__unit=unit,
-        ed_grants__expires__gt=timezone.now(),
+        pk__in=operations.active_duties(unit).values("user_id"),
     )
 
 
@@ -150,7 +154,7 @@ def assign(visit, actor, data):
             encounter=visit.encounter,
             nurse=visit.nurse,
             assigned_by=actor,
-            expires=min(grant.expires, now + timedelta(hours=12)),
+            expires=min(grant.effective_expiry, now + timedelta(hours=12)),
         )
 
 
@@ -206,12 +210,28 @@ def release(visit, now):
         placement.save(update_fields=["ended"])
 
 
+def mark_departure(visit, occurred_at, recorded_at):
+    visit.departed = occurred_at
+    release(visit, recorded_at)
+    visit.campus_transfers.filter(state__in=campus_transfers.ACTIVE).update(state="withdrawn", closed_at=recorded_at)
+    if visit.nursing_assignment_id:
+        NursingAssignment.objects.filter(
+            pk=visit.nursing_assignment_id, revoked=None
+        ).update(revoked=recorded_at)
+
+
 def transition(action, actor, grant, visit, data):
     now = timezone.now()
-    if visit.departed or visit.revision != data["revision"]:
-        raise Conflict("Visit closed or updated. Refresh the board.")
+    if visit.revision != data["revision"]:
+        raise Conflict("Visit updated. Refresh the current record.")
+    if action == "correct-departure":
+        return departures.correct(actor, visit, data)
+    if action in result_followups.ACTIONS:
+        return result_followups.transition(action, actor, visit, data)
+    if visit.departed and action != resuscitation.ADDENDUM:
+        raise Conflict("Visit closed. Refresh the board.")
     if action == "triage":
-        if not grant.triage or not grant.unit.demonstration_triage:
+        if not grant.triage or grant.expires <= now or not grant.unit.demonstration_triage:
             raise PermissionDenied(
                 "Triage requires an active assessment grant and a configured instrument."
             )
@@ -292,20 +312,36 @@ def transition(action, actor, grant, visit, data):
             Event,
             visit=visit,
             pk=data["event"],
-            action__in=["handover", "escalate", "ward-handover"],
+            action__in=["handover", "escalate", "ward-handover", "escalate-consultation"],
             fields__recipient=actor.pk,
         )
         if event.action == "ward-handover":
             get_object_or_404(receiving_handovers(actor), pk=event.pk)
         if visit.events.filter(action="acknowledge", fields__event=event.pk).exists():
             raise Conflict("Already acknowledged.")
+    elif action == "record-exceptional-departure":
+        unassigned = visit.nurse_id is None and visit.encounter_id is None
+        if not unassigned and not team(actor, visit):
+            raise PermissionDenied("Current ED care assignment required.")
+        occurred_at = datetime.fromisoformat(data["departed_at"])
+        if not visit.arrived <= occurred_at <= now:
+            raise ValidationError("Departure time must fall between arrival and now.")
+        mark_departure(visit, occurred_at, now)
+        if visit.encounter_id:
+            owner = visit.encounter.doctor.user_id
+            Notification.objects.create(
+                user_id=owner, message="ED departure recorded. Review outstanding work."
+            )
+            return {"follow_up_owner": owner}
     elif not team(actor, visit):
         raise PermissionDenied("Current ED care assignment required.")
+    elif action in resuscitation.ACTIONS:
+        return resuscitation.document(action, visit, data, now)
     elif action == "move":
         space = get_object_or_404(
             Space.objects.select_for_update(), pk=data["space"], unit=visit.unit
         )
-        if space.status != "available":
+        if not operations.space_accepts_placement(space):
             raise Conflict("Treatment space unavailable.")
         release(visit, now)
         Placement.objects.create(visit=visit, space=space)
@@ -336,13 +372,11 @@ def transition(action, actor, grant, visit, data):
             message="Emergency transfer handover awaiting acknowledgement.",
         )
         return {"recipient": receiver.pk}
-    elif action == "observation-task":
-        recent = (
-            visit.events.filter(action__in=["observation-start", "observation-end"])
-            .order_by("-pk")
-            .first()
-        )
-        if not recent or recent.action != "observation-start":
+    elif action in {"consultation-deadline", "escalate-consultation"}:
+        return consultations.transition(action, actor, visit, data, now)
+    elif action in {"observation-task", "observation-plan"}:
+        recent = observations.active_period(visit)
+        if recent is None:
             raise Conflict(
                 "Open an observation period before assigning an observation task."
             )
@@ -351,6 +385,19 @@ def transition(action, actor, grant, visit, data):
             visit.encounter.doctor.user_id if visit.encounter_id else None,
         ):
             raise PermissionDenied("Select a member of this care team.")
+        if action == "observation-plan":
+            recipient = get_object_or_404(User, pk=data["recipient"], is_active=True)
+            grant_expires = get_object_or_404(grants(recipient), unit=visit.unit).effective_expiry
+            due = datetime.fromisoformat(data["review_at"])
+            if not now < due <= grant_expires:
+                raise ValidationError("Plan review must be in the future and within the recipient’s active ED duty.")
+            if not team(recipient, visit):
+                raise PermissionDenied("An active care-team assignment is required.")
+            if recipient.effective_role == "nurse" and visit.nursing_assignment_id:
+                if due > visit.nursing_assignment.expires:
+                    raise ValidationError("Plan review must fall within the active nursing assignment.")
+            Notification.objects.create(user=recipient, message="An ED observation plan was assigned for review.")
+            return {"period": recent.pk}
         Notification.objects.create(
             user_id=data["recipient"], message="ED observation task assigned."
         )
@@ -370,8 +417,7 @@ def transition(action, actor, grant, visit, data):
             is_active=True,
             is_superuser=False,
             location_id=actor.location_id,
-            ed_grants__unit=grant.unit,
-            ed_grants__expires__gt=now,
+            pk__in=operations.active_duties(grant.unit, now).values("user_id"),
         )
         if recipient == actor:
             raise ValidationError("Select a different receiving clinician.")
@@ -423,14 +469,7 @@ def transition(action, actor, grant, visit, data):
         encounter.save(update_fields=["revision"])
         return {"entry": entry.pk}
     elif action.startswith("observation-"):
-        latest = (
-            visit.events.filter(action__in=["observation-start", "observation-end"])
-            .order_by("-id")
-            .first()
-        )
-        if (action == "observation-end") != bool(
-            latest and latest.action == "observation-start"
-        ):
+        if (action == "observation-end") != (observations.active_period(visit) is not None):
             raise Conflict("Invalid observation period transition.")
     elif action == "review-discharge":
         from .models import DischargeReview
@@ -499,6 +538,8 @@ def transition(action, actor, grant, visit, data):
         encounter.save(update_fields=["revision"])
         return {"entry": entry.pk}
     elif action == "correct-decision":
+        if visit.campus_transfers.filter(state__in=campus_transfers.ACTIVE).exists():
+            raise Conflict("Withdraw the active campus handover before changing the decision.")
         original = (
             visit.events.filter(action__in=["decide", "correct-decision"])
             .order_by("-pk")
@@ -525,9 +566,14 @@ def transition(action, actor, grant, visit, data):
         if visit.disposition:
             raise Conflict("A disposition decision already exists.")
         visit.disposition, visit.decided = data["outcome"], now
-    elif action == "accept-transfer" and visit.disposition != "external-transfer":
-        raise Conflict("External transfer decision required.")
+    elif action == "accept-transfer":
+        if visit.disposition != "external-transfer":
+            raise Conflict("External transfer decision required.")
+        if visit.campus_transfers.filter(state__in=campus_transfers.ACTIVE).exists():
+            raise Conflict("The named campus recipient must respond to the active handover.")
     elif action == "depart":
+        if visit.campus_transfers.filter(state__in=campus_transfers.ACTIVE).exists():
+            raise Conflict("The receiving campus must document receipt of the active transfer.")
         if not visit.disposition:
             raise Conflict("A clinician disposition decision is required.")
         if (
@@ -573,12 +619,7 @@ def transition(action, actor, grant, visit, data):
                 raise Conflict(
                     "A discharge review and named follow-up owner are required."
                 )
-        visit.departed = now
-        release(visit, now)
-        if visit.encounter_id:
-            NursingAssignment.objects.filter(
-                pk=visit.nursing_assignment_id, revoked=None
-            ).update(revoked=now)
+        mark_departure(visit, now, now)
     return {}
 
 
@@ -600,6 +641,11 @@ def execute(actor, action, data):
         unit = grant.unit
     if actor.effective_role not in ROLES.get(action, CLINICAL):
         raise PermissionDenied()
+    if action == safeguarding.ACTION:
+        if not safeguarding.eligible(actor):
+            raise PermissionDenied()
+        restricted_visit = get_object_or_404(Visit.objects.select_for_update(), pk=data["visit"], unit=unit)
+        safeguarding.require_access(actor, restricted_visit)
     digest = hashlib.sha256(
         json.dumps([action, data], default=str, sort_keys=True).encode()
     ).hexdigest()
@@ -608,7 +654,13 @@ def execute(actor, action, data):
         if prior.digest != digest:
             raise Conflict("Request key was used for a different command.")
         return prior.response
-    if action == "close-followup":
+    if action in campus_transfers.ACTIONS:
+        result = campus_transfers.change(action, actor, unit, data)
+    elif action == safeguarding.ACTION:
+        result = safeguarding.record(actor, restricted_visit, data)
+    elif action in operations.CAPACITY_ACTIONS | operations.SURGE_ACTIONS:
+        result = operations.change(action, unit, actor, data)
+    elif action == "close-followup":
         from .models import DischargeReview
 
         review = get_object_or_404(
@@ -710,19 +762,16 @@ def execute(actor, action, data):
             visit=visit,
             actor=actor,
             actor_role=actor.effective_role,
-            effective_at=data.get("observed_at") or timezone.now(),
+            effective_at=data.get("departed_at") or data.get("observed_at") or timezone.now(),
             request_key=data["request_key"],
             action=action,
             fields={**fields, **extra},
         )
         result = {"visit": str(visit.pk), "revision": visit.revision, "event": event.pk}
+    object_type = next(key for key in ("visit", "space", "capacity", "surge_duty") if key in result)
     AuditEvent.objects.create(
-        actor=actor,
-        location_id=actor.location_id,
-        action="ed." + action,
-        object_type="ed."
-        + ("space" if action in {"clean", "space-workflow"} else "visit"),
-        object_id=str(result.get("visit", result.get("space"))),
+        actor=actor, location_id=actor.location_id, action="ed." + action,
+        object_type="ed." + object_type, object_id=str(result[object_type]),
     )
     Receipt.objects.create(
         actor=actor,
@@ -738,10 +787,14 @@ def check_inpatient_handoff(admission):
     """Called inside the inpatient physical admission transaction."""
     visit = (
         Visit.objects.select_for_update()
-        .filter(encounter_id=admission.encounter_id, departed=None)
+        .filter(encounter_id=admission.encounter_id)
         .first()
     )
     if visit is None:
+        return None
+    if visit.departed:
+        if visit.events.filter(action="record-exceptional-departure").exists():
+            raise Conflict("The patient left the ED. Review the admission request.")
         return None
     if visit.disposition != "admission":
         raise Conflict("Document the ED admission decision first.")
@@ -772,11 +825,7 @@ def finish_inpatient_handoff(visit, actor, stay, command_key):
     if visit is None:
         return
     now = stay.started
-    release(visit, now)
-    NursingAssignment.objects.filter(
-        pk=visit.nursing_assignment_id, revoked=None
-    ).update(revoked=now)
-    visit.departed = now
+    mark_departure(visit, now, now)
     visit.revision += 1
     visit.save(update_fields=["departed", "revision"])
     Event.objects.create(

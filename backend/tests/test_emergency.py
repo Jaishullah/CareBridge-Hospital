@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from django.db import connections, close_old_connections
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from emergency.models import (
     Appointment,
     Event,
@@ -203,10 +204,25 @@ def test_handover_and_discharge(ed):
             detail="Follow up synthetic result",
         )
     )
-    ok(call(ed, ed.nurse, "depart", a, detail="Physical departure confirmed"))
+    departed = ok(call(ed, ed.nurse, "depart", a, detail="Physical departure confirmed"))
     route = BASE + f"units/{ed.unit.pk}/followups/"
     record = ok(api(ed.s.physician).get(route))["results"][0]
     assert api(ed.nurse).get(route).status_code == 403
+
+    from care.models import Doctor, User
+
+    receiver = User.objects.create_user(username="discharge-result-reviewer", role="doctor", location=ed.s.campus)
+    Doctor.objects.create(user=receiver, name="Synthetic reviewer", department=ed.s.department, location=ed.s.campus)
+    Appointment.objects.create(user=receiver, unit=ed.unit, expires=timezone.now() + timedelta(hours=1))
+    offer = ok(call(
+        ed, ed.s.physician, "offer-result-follow-up", departed, recipient=receiver.pk,
+        detail="Synthetic diagnostic follow-up after ordinary discharge.",
+    ))
+    accepted = ok(call(ed, receiver, "accept-result-follow-up", offer, event=offer["event"]))
+    results = BASE + f"units/{ed.unit.pk}/result-followups/{departed['visit']}/"
+    assert api(ed.s.physician).get(results).status_code == 404
+    assert ok(api(receiver).get(results)) == {"laboratory": [], "radiology": []}
+
     ok(
         call(
             ed,
@@ -217,6 +233,9 @@ def test_handover_and_discharge(ed):
         )
     )
     assert ok(api(ed.s.physician).get(route))["count"] == 0
+    assert ok(api(receiver).get(results)) == {"laboratory": [], "radiology": []}
+    ok(call(ed, receiver, "close-result-follow-up", accepted, detail="Synthetic results reviewed."))
+    assert api(receiver).get(results).status_code == 404
     assert Placement.objects.filter(ended=None).count() == 0
     ed.space.refresh_from_db()
     assert ed.space.status == "turnover"
@@ -421,6 +440,82 @@ def test_external_departure_and_independent_ack(ed):
     ok(call(ed, ed.nurse, "depart", a, detail="Transport departure recorded"))
 
 
+def test_departure_before_evaluation_keeps_distinct_provenance(ed):
+    current = ok(
+        call(ed, ed.s.reception, "arrive", mode="temporary", source="walk-in")
+    )
+    visit = Visit.objects.get(pk=current["visit"])
+    action = "record-exceptional-departure"
+    departed_at = timezone.now()
+    payload = {
+        "kind": "before-evaluation",
+        "departed_at": departed_at,
+        "detail": "Fictional departure observed by staff",
+    }
+    assert call(ed, ed.s.reception, action, current, **payload).status_code == 403
+    assert call(ed, ed.s.foreign_reception, action, current, **payload).status_code == 404
+    invalid = {**payload, "departed_at": visit.arrived - timedelta(seconds=1)}
+    assert call(ed, ed.nurse, action, current, **invalid).status_code == 400
+    key = uuid4()
+    recorded = ok(call(ed, ed.nurse, action, current, key=key, **payload))
+    assert ok(call(ed, ed.nurse, action, current, key=key, **payload)) == recorded
+    assert call(ed, ed.nurse, action, current, **payload).status_code == 409
+    visit.refresh_from_db()
+    assert visit.departed == departed_at and not visit.disposition and not visit.decided
+    event = visit.events.get(action=action)
+    assert event.effective_at == departed_at <= event.recorded
+    assert event.request_key == key and event.actor_role == "nurse"
+    path = BASE + f"units/{ed.unit.pk}/"
+    assert ok(api(ed.s.reception).get(path + "board/"))["count"] == 0
+    assert ok(api(ed.manager).get(path + "report/"))["activity"]["exceptional_departures"] == [
+        {"fields__kind": "before-evaluation", "count": 1}
+    ]
+
+
+def test_patient_directed_departure_preserves_admission_and_followup(ed):
+    from inpatient.models import Request, Stay
+    from .test_inpatient import post as ip_post
+
+    visit_state = arrive(ed)
+    visit = Visit.objects.get(pk=visit_state["visit"])
+    visit_state = ok(call(ed, ed.nurse, "move", visit_state, space=ed.space.pk))
+    visit_state = ok(
+        call(ed, ed.s.physician, "decide", visit_state, outcome="admission", detail="Training")
+    )
+    request = approved(ed, visit.encounter)
+    do(ed.bed, "reserve", request=request, bed=ed.a, minutes=30)
+    visit_state = ok(
+        call(ed, ed.nurse, "ward-handover", visit_state, admission_request=request, detail="Training")
+    )
+    visit_state = ok(call(ed, ed.manager, "acknowledge", visit_state, event=visit_state["event"]))
+    recorded = ok(
+        call(
+            ed,
+            ed.nurse,
+            "record-exceptional-departure",
+            visit_state,
+            kind="patient-directed",
+            departed_at=timezone.now(),
+            detail="Fictional patient-directed departure",
+        )
+    )
+    visit.refresh_from_db()
+    assert visit.disposition == "admission" and visit.decided < visit.departed
+    assert visit.nursing_assignment.revoked and visit.encounter.signed is None
+    assert Request.objects.get(pk=request).status == "approved"
+    assert not Placement.objects.filter(visit=visit, ended=None).exists()
+    assert Event.objects.get(pk=recorded["event"]).fields["follow_up_owner"] == ed.s.physician.pk
+    assert ip_post(ed.desk, "admit", request=request, bed=ed.a, verified_patient=visit.patient_id).status_code == 409
+    assert not Stay.objects.filter(request_id=request).exists()
+    path = BASE + f"units/{ed.unit.pk}/"
+    assert ok(api(ed.s.physician).get(path + "exceptional-departures/"))["results"][0]["visit_id"] == str(visit.pk)
+    assert api(ed.s.reception).get(path + "exceptional-departures/").status_code == 403
+    detail = path + f"visits/{visit.pk}/"
+    assert api(ed.s.physician).get(detail).status_code == 200
+    assert api(ed.nurse).get(detail).status_code == 403
+    assert api(ed.s.physician).get(f"/api/v1/ehr/encounters/{visit.encounter_id}/").status_code == 404
+
+
 def test_ed_encounter_mapping(ed):
     from ehr.fhir import collection
 
@@ -495,6 +590,22 @@ def test_ed_order_through_release_and_amendment(ed, lab):
     assert order.encounter_id == Visit.objects.get().encounter_id
     item = order.items.get()
     detail = BASE + f"units/{ed.unit.pk}/visits/{a['visit']}/"
+    board = BASE + f"units/{ed.unit.pk}/board/"
+
+    def pending(actor):
+        return ok(api(actor).get(board))["results"][0]["pending_laboratory"]
+
+    from care.models import User
+
+    unassigned_doctor = User.objects.create_user(
+        username="ed-training-unassigned", role="doctor", location=ed.s.campus
+    )
+    Appointment.objects.create(
+        user=unassigned_doctor, unit=ed.unit, expires=timezone.now() + timedelta(hours=1)
+    )
+    assert pending(lab.doctor) is True
+    assert pending(ed.s.reception) is None
+    assert pending(unassigned_doctor) is None
 
     def result():
         return ok(api(lab.doctor).get(detail))["laboratory"][0]
@@ -525,8 +636,10 @@ def test_ed_order_through_release_and_amendment(ed, lab):
         "received"
     ]
     assert not ok(api(ed.nurse).get(detail))["laboratory"]
+    assert pending(lab.doctor) is False
     ok(action(lab.reviewer, item.pk, "amend", reason="Training correction"))
     assert result()["released_value"] is None
+    assert pending(lab.doctor) is True
 
 
 def test_observation_task_and_corrected_decision(ed):
@@ -542,7 +655,16 @@ def test_observation_task_and_corrected_decision(ed):
             detail="Synthetic documentation",
         )
     )
+    board = BASE + f"units/{ed.unit.pk}/board/"
+
+    def assigned_task(actor):
+        return ok(api(actor).get(board))["results"][0]["assigned_observation_task"]
+
+    assert assigned_task(ed.nurse) is True
+    assert assigned_task(ed.s.physician) is False
+    assert assigned_task(ed.s.reception) is None
     a = ok(call(ed, ed.nurse, "complete-task", a, event=a["event"]))
+    assert assigned_task(ed.nurse) is False
     a = ok(call(ed, ed.nurse, "observation-end", a, detail="Training complete"))
     first = ok(
         call(
@@ -655,12 +777,142 @@ def test_imaging_request_scoped_to_ed_duty(ed):
         "clinical_question": "Synthetic question",
     }
     ris_do(ed.s.physician, "request-with-question", **values)
+    board = BASE + f"units/{ed.unit.pk}/board/"
+    assert ok(api(ed.s.physician).get(board))["results"][0]["pending_radiology"] is True
+    assert ok(api(ed.s.reception).get(board))["results"][0]["pending_radiology"] is None
     Appointment.objects.filter(unit=ed.unit, user=ed.s.physician).update(
         expires=timezone.now()
     )
     assert (
         ris_post(ed.s.physician, "request-with-question", **values).status_code == 404
     )
+
+
+def test_board_filters_by_assigned_nurse_area_and_current_space(ed):
+    assigned = arrive(ed)["visit"]
+    waiting = ok(
+        call(ed, ed.s.reception, "arrive", mode="temporary", source="walk-in")
+    )["visit"]
+    visit = Visit.objects.get(pk=assigned)
+    visit.reassess_at = timezone.now() - timedelta(minutes=1)
+    visit.save(update_fields=["reassess_at"])
+    from django.core.management import call_command
+    from io import StringIO
+
+    options = {
+        "department": ed.unit.department_id,
+        "unit": ed.unit.name,
+        "staff": [ed.s.reception.username],
+        "spaces": [ed.space.label],
+        "stdout": StringIO(),
+    }
+    call_command("configure_ed_training", area="Assessment", **options)
+    call_command("configure_ed_training", **options)
+    ed.space.refresh_from_db()
+    assert ed.space.area == "Assessment"
+    former_space = Space.objects.create(unit=ed.unit, label="Former bay", area="Waiting")
+    Space.objects.create(unit=ed.unit, label="Second bay", area="Assessment")
+    foreign_unit = Unit.objects.create(department=ed.s.department, name="Separate unit")
+    Space.objects.create(unit=foreign_unit, label="Other bay", area="Restricted area")
+    Placement.objects.create(visit=visit, space=former_space, ended=timezone.now())
+    Placement.objects.create(visit=visit, space=ed.space)
+    path = BASE + f"units/{ed.unit.pk}/board/"
+    client = api(ed.s.reception)
+
+    def ids(**filters):
+        return [row["id"] for row in ok(client.get(path, filters))["results"]]
+
+    assert set(ids()) == {assigned, waiting}
+    assert ids(nurse=ed.nurse.pk) == [assigned]
+    assert ids(nurse=ed.nurse.pk, clinician=ed.s.physician.pk, space=ed.space.pk) == [
+        assigned
+    ]
+    overdue = ok(client.get(path, {"overdue": "1"}))
+    assert [row["id"] for row in overdue["results"]] == [assigned]
+    assert parse_datetime(overdue["as_of"]) >= visit.reassess_at
+    assert ids(nurse=ed.nurse.pk, area="Assessment", space=ed.space.pk) == [assigned]
+    assert ids(area="Waiting") == []
+    assert ids(nurse=ed.nurse.pk, space=former_space.pk) == []
+    assert ids(nurse=ed.s.physician.pk) == []
+    assert ids(area="Restricted area") == []
+    areas_path = BASE + f"units/{ed.unit.pk}/areas/"
+    assert ok(client.get(areas_path))["results"] == [
+        {"id": "Assessment", "label": "Assessment"},
+        {"id": "Waiting", "label": "Waiting"},
+    ]
+    assert api(ed.cleaner).get(areas_path).status_code == 403
+    assert client.get(path, {"area": "x" * 81}).status_code == 400
+    assert client.get(path, {"nurse": "invalid"}).status_code == 400
+    assert (
+        api(ed.s.foreign_reception).get(path, {"nurse": ed.nurse.pk}).status_code == 404
+    )
+    assert api(ed.cleaner).get(path, {"nurse": ed.nurse.pk}).status_code == 403
+
+
+def test_ed_board_tracks_real_consultation_response(ed):
+    from care.models import Doctor, User
+
+    arrive(ed)
+    visit = Visit.objects.get()
+    recipient = User.objects.create_user(
+        username="ed-training-consultant", role="doctor", location=ed.s.campus
+    )
+    profile = Doctor.objects.create(
+        name="Training consultant",
+        department=ed.s.department,
+        location=ed.s.campus,
+        user=recipient,
+    )
+    clinician = api(ed.s.physician)
+    base = f"/api/v1/ehr/encounters/{visit.encounter_id}/orders/"
+    draft = clinician.post(
+        base,
+        {
+            "revision": 0,
+            "request_key": str(uuid4()),
+            "kind": "referral",
+            "priority": "routine",
+            "destination": "Synthetic consultation service",
+            "request": "Review a synthetic encounter",
+        },
+        format="json",
+    )
+    assert draft.status_code == 201, draft.content
+    path = BASE + f"units/{ed.unit.pk}/board/"
+
+    def pending():
+        return ok(clinician.get(path))["results"][0]["pending_consultation"]
+
+    def metrics():
+        path = BASE + f"units/{ed.unit.pk}/report/"
+        return ok(api(ed.manager).get(path))["activity"]["consultations"]
+
+    assert pending() is False
+    assert metrics()["requests"] == 0
+    order = draft.json()
+    sent = clinician.post(
+        base + f"{order['id']}/transition/",
+        {
+            "revision": order["revision"],
+            "status": "requested",
+            "reason": "Synthetic consultation",
+            "recipient": profile.pk,
+        },
+        format="json",
+    )
+    assert sent.status_code == 201, sent.content
+    assert pending() is True
+    assert metrics() == {"requests": 1, "responses": 0, "mean_first_response_minutes": None}
+    respond = f"/api/v1/ehr/referrals/{order['id']}/respond/"
+    receiver = api(recipient)
+    ok(receiver.post(respond, {"status": "accepted", "reason": "Synthetic"}, format="json"))
+    assert pending() is True
+    response_metrics = metrics()
+    assert response_metrics["responses"] == 1
+    assert response_metrics["mean_first_response_minutes"] >= 0
+    ok(receiver.post(respond, {"status": "completed", "reason": "Synthetic"}, format="json"))
+    assert pending() is False
+    assert metrics() == response_metrics
 
 
 def test_identity_review_reverse_and_relink(ed):

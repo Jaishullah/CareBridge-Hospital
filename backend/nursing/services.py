@@ -1,17 +1,21 @@
 """Nursing commands run inside the shared ADT transaction boundary in views.py."""
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from uuid import UUID
 from django.conf import settings
 from .models import CourseRevision
+from django.db.models import F
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from care.models import User, Prescription, PharmacyEvent, PharmacyLot
+from care.models import EMAR_TRAINING_MEDICINE_CODE, User, Prescription, PharmacyEvent, PharmacyLot
 from care.services import Conflict
 from inpatient.models import Ward, Assignment, StayNurse
 from ehr.models import Entry, Encounter, NursingAssignment
 from ehr.inputs import Vital
 from .models import (Profile, Credential, Shift, Leave, Duty, Activity, ActivityEvent,
-                     Order, Occurrence, Verification, Administration, Correction, OrderRevision, IndependentCheck)
+                     Order, Occurrence, Verification, Administration, Correction, OrderRevision,
+                     EDMedicationChecker, IndependentCheck)
 
 ACTIONS = {}
 N = ["nurse"]
@@ -223,10 +227,56 @@ def demonstration():
     if not settings.NURSING_EMAR_DEMO:
         raise PermissionDenied("Medication recording is disabled. Synthetic training requires explicit site opt-in.")
 
-def current_order(u,order):
+def ed_medication_visit(user, visit_id, *, lock=True):
+    from emergency.models import Visit
+
+    visits = Visit.objects.select_related("encounter", "nursing_assignment")
+    if lock:
+        visits = visits.select_for_update(of=("self",))
+    return get_object_or_404(
+        visits, pk=visit_id, departed=None, unit__department__location_id=user.location_id,
+        encounter__isnull=False, encounter__campus_id=user.location_id,
+        encounter__signed=None, encounter__patient_id=F("patient_id"),
+    )
+
+
+def require_ed_assignment(user, visit, skill):
+    from emergency.services import grants, team
+
+    if (
+        user.effective_role != "nurse" or not credentialed(user, "assignment")
+        or not credentialed(user, skill)
+        or not grants(user).filter(unit_id=visit.unit_id).exists()
+        or not team(user, visit)
+    ):
+        raise PermissionDenied("A current ED assignment and competency are required.")
+
+
+def require_ed_manager(user, visit):
+    from emergency.services import grants
+
+    if user.effective_role != "ward_manager" or not grants(user).filter(unit_id=visit.unit_id).exists():
+        raise PermissionDenied("An active manager appointment for this ED unit is required.")
+
+
+def current_order(u, order):
     demonstration()
-    o=get_object_or_404(Order.objects.select_for_update(),pk=order,stay__departed=None,stay__request__encounter__signed=None)
-    check(o.prescription.medicine.code=="TRAIN-EMAR-01","Only the fictional training product is enabled.")
+    initial = get_object_or_404(Order.objects.only("ed_visit_id"), pk=order)
+    orders = Order.objects.select_for_update(of=("self",))
+    if initial.ed_visit_id:
+        visit = ed_medication_visit(u, initial.ed_visit_id)
+        if u.effective_role == "doctor":
+            from emergency.services import grants, team
+
+            if not grants(u).filter(unit_id=visit.unit_id).exists() or not team(u, visit):
+                raise PermissionDenied("The current ED prescriber is required.")
+        o = get_object_or_404(orders, pk=order, ed_visit=visit)
+    else:
+        o = get_object_or_404(
+            orders, pk=order, stay__isnull=False, stay__departed=None, stay__request__encounter__signed=None
+        )
+    check(o.prescription.medicine.code == EMAR_TRAINING_MEDICINE_CODE,
+          "Only the fictional training product is enabled.")
     return o
 
 def snapshot(order, actor, reason):
@@ -254,9 +304,32 @@ def clarify(u,placement,prescription,amount,unit,route,scheduled):
     p=get_object_or_404(Assignment,pk=placement,ended=None,bed__room__ward__department__location_id=u.location_id)
     v=p.stay.request.encounter
     check(not v.signed and v.doctor.user_id==u.pk and v.appointment_id and amount>0,"A linked current appointment and prescribing clinician are required.")
-    rx=get_object_or_404(Prescription,pk=prescription,appointment_id=v.appointment_id,location_id=u.location_id,prescriber=u,medicine__code="TRAIN-EMAR-01")
+    rx=get_object_or_404(Prescription,pk=prescription,appointment_id=v.appointment_id,location_id=u.location_id,prescriber=u,medicine__code=EMAR_TRAINING_MEDICINE_CODE)
     order=Order.objects.create(stay=p.stay,prescription=rx,amount=amount,unit=unit,route=route,scheduled=scheduled,author=u)
     return snapshot(order,u,"Structured clarification")
+
+@action(
+    "clarify-ed-order", D, ed_visit="uuid", prescription="id", amount="decimal",
+    unit=40, route=80, scheduled="time",
+)
+def clarify_ed_order(u, ed_visit, prescription, amount, unit, route, scheduled):
+    from emergency.services import grants, team
+
+    demonstration()
+    visit = ed_medication_visit(u, ed_visit)
+    if not grants(u).filter(unit_id=visit.unit_id).exists() or not team(u, visit):
+        raise PermissionDenied("The current ED prescriber is required.")
+    check(amount > 0, "Enter a positive documented amount.")
+    rx = get_object_or_404(
+        Prescription, pk=prescription, ed_visit=visit, location_id=u.location_id,
+        prescriber=u, medicine__code=EMAR_TRAINING_MEDICINE_CODE,
+    )
+    order = Order.objects.create(
+        ed_visit=visit, prescription=rx, amount=amount, unit=unit, route=route,
+        scheduled=scheduled, author=u,
+    )
+    return snapshot(order, u, "Structured ED clarification")
+
 
 @action("set-course",D,order="id",revision="id",count="id",interval_minutes="id")
 def set_course(u,order,revision,count,interval_minutes):
@@ -278,8 +351,9 @@ def set_course(u,order,revision,count,interval_minutes):
 @action("review-order",P,order="id",revision="id",confirm_routine_synthetic="bool")
 def review(u,order,revision,confirm_routine_synthetic):
     o=current_order(u,order)
-    check(o.prescription.location_id==u.location_id and o.revision==revision and o.state=="clarified","Order scope or revision mismatch.")
-    check(confirm_routine_synthetic and o.prescription.reviewer_id and o.prescription.status in ("Partial","Verified","Dispensed"),"Pharmacy verification and routine synthetic eligibility are required.")
+    rx = Prescription.objects.select_for_update().get(pk=o.prescription_id)
+    check(rx.location_id==u.location_id and o.revision==revision and o.state=="clarified","Order scope or revision mismatch.")
+    check(confirm_routine_synthetic and rx.reviewer_id and rx.status in ("Partial","Verified","Dispensed"),"Pharmacy verification and routine synthetic eligibility are required.")
     course=CourseRevision.objects.filter(order=o,revision=o.revision).first()
     o.reviewer=u
     o.state="active"
@@ -303,76 +377,232 @@ def stop(u,order,revision,state):
     o.save()
     return snapshot(o,u,state)
 
-def dose_context(u,placement,occurrence):
-    p=assigned(u,placement,"emar")
-    dose=get_object_or_404(Occurrence,pk=occurrence,order__stay=p.stay)
-    o=current_order(u,dose.order_id)
-    check(o.prescription.location_id==u.location_id and o.state=="active" and dose.version==o.revision and o.reviewer_id,"Order requires clarification.")
-    check(not Administration.objects.filter(occurrence=dose).exists(),"Occurrence already documented.")
-    return p,dose,o
+@dataclass(frozen=True)
+class DoseContext:
+    patient_id: int
+    encounter_id: UUID
+    started: datetime
+    provenance: dict
 
-@action("verify-dose",N,placement="id",occurrence="id",patient_identifier=80,package_identifier=80,method=["manual","simulated"])
-def verify(u,placement,occurrence,patient_identifier,package_identifier,method):
-    p,dose,o=dose_context(u,placement,occurrence)
-    barcode=o.prescription.medicine.barcode
-    matched=bool(barcode and package_identifier==barcode and patient_identifier==f"CB-{p.stay.patient_id:08d}")
-    return Verification.objects.create(occurrence=dose,actor=u,placement=p,version=o.revision,matched=matched,method=method)
 
-@action("second-check",N,placement="id",occurrence="id",verification="id",patient_identifier=80,package_identifier=80,amount="decimal",unit=40,route=80,scheduled_time="time")
-def independent_check(u,placement,occurrence,verification,patient_identifier,package_identifier,amount,unit,route,scheduled_time):
-    p,dose,o=dose_context(u,placement,occurrence)
-    assigned(u,placement,"double_check")
-    v=get_object_or_404(Verification,pk=verification,matched=True,placement=p,occurrence=dose,version=o.revision)
-    check(v.actor_id!=u.pk,"A distinct credentialed nurse must check the occurrence.")
-    check(patient_identifier==f"CB-{p.stay.patient_id:08d}" and package_identifier==o.prescription.medicine.barcode and
-          (amount,unit,route,scheduled_time)==(o.amount,o.unit,o.route,dose.due),"Independent check did not match.")
-    return IndependentCheck.objects.create(verification=v,reviewer=u)
+def dose_context(u, occurrence, placement=None, ed_visit=None):
+    demonstration()
+    if ed_visit is None:
+        p = assigned(u, placement, "emar")
+        scope = {"order__stay_id": p.stay_id}
+        context = DoseContext(
+            p.stay.patient_id, p.stay.request.encounter_id, p.started, {"placement": p}
+        )
+    else:
+        visit = ed_medication_visit(u, ed_visit)
+        require_ed_assignment(u, visit, "emar")
+        scope = {"order__ed_visit_id": visit.pk}
+        context = DoseContext(
+            visit.patient_id, visit.encounter_id,
+            max(visit.arrived, visit.nursing_assignment.created),
+            {"ed_assignment": visit.nursing_assignment},
+        )
+    dose = get_object_or_404(Occurrence, pk=occurrence, **scope)
+    o = current_order(u, dose.order_id)
+    check(
+        o.prescription.location_id == u.location_id and o.state == "active"
+        and dose.version == o.revision and o.reviewer_id,
+        "Order requires clarification.",
+    )
+    check(not Administration.objects.filter(occurrence=dose).exists(), "Occurrence already documented.")
+    return context, dose, o
 
-@action("record-administration",N,placement="id",occurrence="id",verification="id",supply="id",amount="decimal",unit=40,route=80,scheduled_time="time",occurred="time",confirm="bool",allergy_reviewed="bool")
-def administer(u,placement,occurrence,verification,supply,amount,unit,route,scheduled_time,occurred,confirm,allergy_reviewed):
-    p,dose,o=dose_context(u,placement,occurrence)
-    rx=Prescription.objects.select_for_update().get(pk=o.prescription_id)
-    check(rx.reviewer_id and rx.status in ("Partial","Dispensed"),"Active dispensed prescription required.")
-    check(scheduled_time==dose.due,"Confirm the exact scheduled occurrence time.")
-    check(confirm and allergy_reviewed and (amount,unit,route)==(o.amount,o.unit,o.route),"Confirm the documented order, route, dose and allergy review.")
-    review=Entry.objects.filter(encounter=p.stay.request.encounter,kind="allergy_review",correction=None,withdrawal=None).order_by("-created","-pk").first()
-    check(review and review.fields.get("assessment")=="none reported during review" and not Entry.objects.filter(encounter__patient=p.stay.patient,kind="allergy",fields__status="active",correction=None,withdrawal=None).exists(),"Allergy information requires authorized review.")
-    v=get_object_or_404(Verification,pk=verification,actor=u,matched=True,occurrence=dose,placement=p,version=o.revision)
+
+VERIFY_FIELDS = {
+    "occurrence": "id", "patient_identifier": 80, "package_identifier": 80,
+    "method": ["manual", "simulated"],
+}
+CHECK_FIELDS = {
+    "occurrence": "id", "verification": "id", "patient_identifier": 80,
+    "package_identifier": 80, "amount": "decimal", "unit": 40, "route": 80,
+    "scheduled_time": "time",
+}
+ADMINISTRATION_FIELDS = {
+    "occurrence": "id", "verification": "id", "supply": "id", "amount": "decimal",
+    "unit": 40, "route": 80, "scheduled_time": "time", "occurred": "time",
+    "confirm": "bool", "allergy_reviewed": "bool",
+}
+NOT_GIVEN_FIELDS = {
+    "occurrence": "id", "status": ["refused", "held", "omitted", "delayed", "unavailable"],
+    "reason": 500, "occurred": "time",
+}
+
+
+@action("verify-dose", N, placement="id", **VERIFY_FIELDS)
+@action("verify-ed-dose", N, ed_visit="uuid", **VERIFY_FIELDS)
+def verify(u, occurrence, patient_identifier, package_identifier, method, placement=None, ed_visit=None):
+    context, dose, o = dose_context(u, occurrence, placement, ed_visit)
+    barcode = o.prescription.medicine.barcode
+    matched = bool(
+        barcode and package_identifier == barcode and patient_identifier == f"CB-{context.patient_id:08d}"
+    )
+    return Verification.objects.create(
+        occurrence=dose, actor=u, version=o.revision, matched=matched, method=method,
+        **context.provenance,
+    )
+
+
+def require_ed_checker(user, visit):
+    from emergency.services import grants
+
+    if (
+        user.effective_role != "nurse"
+        or not grants(user).filter(unit_id=visit.unit_id).exists()
+        or not all(credentialed(user, skill) for skill in ("assignment", "double_check", "emar"))
+    ):
+        raise PermissionDenied("An eligible ED second checker is required.")
+
+
+@action("assign-ed-dose-checker", M, verification="id", nurse="id")
+def assign_ed_dose_checker(u, verification, nurse):
+    initial = get_object_or_404(
+        Verification.objects.select_related("actor", "occurrence__order"),
+        pk=verification, ed_assignment__isnull=False, matched=True,
+        occurrence__order__prescription__location_id=u.location_id,
+    )
+    visit = ed_medication_visit(u, initial.occurrence.order.ed_visit_id)
+    require_ed_manager(u, visit)
+    context, dose, order = dose_context(initial.actor, initial.occurrence_id, ed_visit=visit.pk)
+    current = get_object_or_404(
+        Verification, pk=verification, occurrence=dose, version=order.revision, **context.provenance
+    )
+    check(not Verification.objects.filter(occurrence=dose, actor=current.actor, pk__gt=current.pk).exists(),
+          "Assign the checker to the latest verification.")
+    checker = nurse_at(u, nurse)
+    check(checker.pk != current.actor_id, "Select a distinct nurse for the independent check.")
+    require_ed_checker(checker, visit)
+    check(not EDMedicationChecker.objects.filter(verification=current).exists(),
+          "A checker is already assigned for this verification. Repeat verification to reassign.")
+    return EDMedicationChecker.objects.create(verification=current, nurse=checker, assigned_by=u)
+
+
+@action("second-check", N, placement="id", **CHECK_FIELDS)
+@action("second-check-ed-dose", N, ed_visit="uuid", **CHECK_FIELDS)
+def independent_check(u, occurrence, verification, patient_identifier, package_identifier,
+                      amount, unit, route, scheduled_time, placement=None, ed_visit=None):
+    if ed_visit is None:
+        context, dose, o = dose_context(u, occurrence, placement)
+        assigned(u, placement, "double_check")
+    else:
+        visit = ed_medication_visit(u, ed_visit)
+        require_ed_checker(u, visit)
+        invitation = get_object_or_404(
+            EDMedicationChecker.objects.select_related("verification__actor"), nurse=u,
+            verification_id=verification, verification__occurrence_id=occurrence,
+            verification__occurrence__order__ed_visit=visit,
+        )
+        context, dose, o = dose_context(invitation.verification.actor, occurrence, ed_visit=visit.pk)
+    v = get_object_or_404(
+        Verification, pk=verification, matched=True, occurrence=dose, version=o.revision,
+        **context.provenance,
+    )
+    check(v.actor_id != u.pk, "A distinct credentialed nurse must check the occurrence.")
+    check(
+        patient_identifier == f"CB-{context.patient_id:08d}"
+        and package_identifier == o.prescription.medicine.barcode
+        and (amount, unit, route, scheduled_time) == (o.amount, o.unit, o.route, dose.due),
+        "Independent check did not match.",
+    )
+    return IndependentCheck.objects.create(verification=v, reviewer=u)
+
+
+@action("record-administration", N, placement="id", **ADMINISTRATION_FIELDS)
+@action("record-ed-administration", N, ed_visit="uuid", **ADMINISTRATION_FIELDS)
+def administer(u, occurrence, verification, supply, amount, unit, route, scheduled_time,
+               occurred, confirm, allergy_reviewed, placement=None, ed_visit=None):
+    context, dose, o = dose_context(u, occurrence, placement, ed_visit)
+    rx = Prescription.objects.select_for_update().get(pk=o.prescription_id)
+    check(rx.reviewer_id and rx.status in ("Partial", "Dispensed"), "Active dispensed prescription required.")
+    check(scheduled_time == dose.due, "Confirm the exact scheduled occurrence time.")
+    check(
+        confirm and allergy_reviewed and (amount, unit, route) == (o.amount, o.unit, o.route),
+        "Confirm the documented order, route, dose and allergy review.",
+    )
+    review = Entry.objects.filter(
+        encounter_id=context.encounter_id, kind="allergy_review", correction=None, withdrawal=None
+    ).order_by("-created", "-pk").first()
+    active_allergy = Entry.objects.filter(
+        encounter__patient_id=context.patient_id, kind="allergy", fields__status="active",
+        correction=None, withdrawal=None,
+    ).exists()
+    check(
+        review and review.fields.get("assessment") == "none reported during review" and not active_allergy,
+        "Allergy information requires authorized review.",
+    )
+    v = get_object_or_404(
+        Verification, pk=verification, actor=u, matched=True, occurrence=dose, version=o.revision,
+        **context.provenance,
+    )
     if settings.NURSING_EMAR_SECOND_CHECK:
-        second=get_object_or_404(IndependentCheck.objects.select_related("reviewer"),verification=v)
-        assigned(second.reviewer,placement,"double_check")
-        assigned(second.reviewer,placement,"emar")
-        check(second.created<=occurred,"Occurrence time must follow the independent check.")
-    check(not Verification.objects.filter(occurrence=dose,actor=u,pk__gt=v.pk).exists(),"Repeat the latest verification.")
-    check(p.started<=occurred<=timezone.now() and v.created<=occurred,"Occurrence time must follow verification and placement.")
-    event=get_object_or_404(PharmacyEvent,pk=supply,prescription=rx,kind="Dispensed",reversal=None)
-    lot=PharmacyLot.objects.select_for_update().get(pk=event.lot_id)
-    check(lot.location_id==u.location_id and lot.medicine_id==rx.medicine_id and not lot.held and not lot.recalled and lot.expiry>=timezone.localdate(),"Supply is restricted or expired.")
-    check(Administration.objects.filter(supply=event).count() < -event.delta,"Dispensed training packages exhausted.")
-    if CourseRevision.objects.filter(order=o,revision=o.revision-1).exists():
-        check(occurred>=dose.due,"Future training course occurrence.")
-    return Administration.objects.create(occurrence=dose,placement=p,actor=u,verification=v,version=o.revision,status="administered",amount=amount,unit=unit,route=route,reason="",supply=event,occurred=occurred)
+        second = get_object_or_404(IndependentCheck.objects.select_related("reviewer"), verification=v)
+        if ed_visit is None:
+            assigned(second.reviewer, placement, "double_check")
+            assigned(second.reviewer, placement, "emar")
+        else:
+            get_object_or_404(EDMedicationChecker, verification=v, nurse=second.reviewer)
+            require_ed_checker(second.reviewer, o.ed_visit)
+        check(second.created <= occurred, "Occurrence time must follow the independent check.")
+    check(not Verification.objects.filter(occurrence=dose, actor=u, pk__gt=v.pk).exists(),
+          "Repeat the latest verification.")
+    check(context.started <= occurred <= timezone.now() and v.created <= occurred,
+          "Occurrence time must follow verification and the care assignment.")
+    event = get_object_or_404(PharmacyEvent, pk=supply, prescription=rx, kind="Dispensed", reversal=None)
+    lot = PharmacyLot.objects.select_for_update().get(pk=event.lot_id)
+    check(
+        lot.location_id == u.location_id and lot.medicine_id == rx.medicine_id
+        and not lot.held and not lot.recalled and lot.expiry >= timezone.localdate(),
+        "Supply is restricted or expired.",
+    )
+    check(Administration.objects.filter(supply=event).count() < -event.delta,
+          "Dispensed training packages exhausted.")
+    if CourseRevision.objects.filter(order=o, revision=o.revision-1).exists():
+        check(occurred >= dose.due, "Future training course occurrence.")
+    return Administration.objects.create(
+        occurrence=dose, actor=u, verification=v, version=o.revision, status="administered",
+        amount=amount, unit=unit, route=route, reason="", supply=event, occurred=occurred,
+        **context.provenance,
+    )
 
-@action("record-not-given",N,placement="id",occurrence="id",status=["refused","held","omitted","delayed","unavailable"],reason=500,occurred="time")
-def not_given(u,placement,occurrence,status,reason,occurred):
-    p,dose,o=dose_context(u,placement,occurrence)
-    check(p.started<=occurred<=timezone.now(),"Invalid documentation time.")
-    return Administration.objects.create(occurrence=dose,placement=p,actor=u,version=o.revision,status=status,reason=reason,occurred=occurred,unit=o.unit,route=o.route)
 
-@action("request-correction",N,administration="id",kind=["addendum","entered_in_error"],reason=500)
-def correction(u,administration,kind,reason):
-    a=get_object_or_404(Administration,pk=administration,actor=u)
-    assigned(u,a.placement_id,"emar")
-    check(not Correction.objects.filter(original=a,reviewed=None).exists(),"Correction already pending.")
-    return Correction.objects.create(original=a,author=u,kind=kind,reason=reason)
+@action("record-not-given", N, placement="id", **NOT_GIVEN_FIELDS)
+@action("record-ed-not-given", N, ed_visit="uuid", **NOT_GIVEN_FIELDS)
+def not_given(u, occurrence, status, reason, occurred, placement=None, ed_visit=None):
+    context, dose, o = dose_context(u, occurrence, placement, ed_visit)
+    check(context.started <= occurred <= timezone.now(), "Invalid documentation time.")
+    return Administration.objects.create(
+        occurrence=dose, actor=u, version=o.revision, status=status, reason=reason,
+        occurred=occurred, unit=o.unit, route=o.route, **context.provenance,
+    )
 
-@action("approve-correction",M,correction="id")
-def approve(u,correction):
-    c=get_object_or_404(Correction,pk=correction,reviewed=None)
-    ward_for(u,c.original.placement.bed.room.ward_id)
-    check(c.author_id!=u.pk,"Independent reviewer required.")
-    c.reviewer=u
-    c.reviewed=timezone.now()
+
+@action("request-correction", N, administration="id", kind=["addendum", "entered_in_error"], reason=500)
+def correction(u, administration, kind, reason):
+    a = get_object_or_404(Administration, pk=administration, actor=u)
+    if a.ed_assignment_id:
+        visit = ed_medication_visit(u, a.occurrence.order.ed_visit_id)
+        require_ed_assignment(u, visit, "emar")
+    else:
+        assigned(u, a.placement_id, "emar")
+    check(not Correction.objects.filter(original=a, reviewed=None).exists(), "Correction already pending.")
+    return Correction.objects.create(original=a, author=u, kind=kind, reason=reason)
+
+
+@action("approve-correction", M, correction="id")
+def approve(u, correction):
+    c = get_object_or_404(Correction, pk=correction, reviewed=None)
+    if c.original.ed_assignment_id:
+        visit = ed_medication_visit(u, c.original.occurrence.order.ed_visit_id)
+        require_ed_manager(u, visit)
+    else:
+        ward_for(u, c.original.placement.bed.room.ward_id)
+    check(c.author_id != u.pk, "Independent reviewer required.")
+    c.reviewer = u
+    c.reviewed = timezone.now()
     c.save()
     return c
 

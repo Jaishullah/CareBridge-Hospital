@@ -103,9 +103,12 @@ class Chart(ClinicalAPIView):
         past = visits.filter(signed__isnull=False)
         if current:
             past = past.exclude(pk=current.pk)
-        prescriptions = Prescription.objects.filter(appointment__patient_id=anchor.patient_id)
         if user.effective_role == "doctor":
-            prescriptions = prescriptions.filter(prescriber=user, location_id=user.location_id)
+            prescriptions = Prescription.objects.for_patient(anchor.patient_id).filter(
+                prescriber=user, location_id=user.location_id
+            )
+        else:
+            prescriptions = Prescription.objects.patient_portal(anchor.patient_id)
         findings = Entry.objects.filter(
             encounter__in=visits,
             correction__isnull=True,

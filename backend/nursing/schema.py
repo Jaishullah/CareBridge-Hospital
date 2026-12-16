@@ -32,7 +32,7 @@ def expand_registry(result,app,registry):
             "type":"object","properties":props,"required":list(props),"additionalProperties":False}}}}
         response_fields={"id":{"type":"integer"}}
         if app=="radiology": response_fields["revision"]={"type":"integer","nullable":True}
-        if name=="verify-dose":
+        if name in ("verify-dose", "verify-ed-dose"):
             response_fields["matched"]={"type":"boolean"}
         payload={"application/json":{"schema":{"type":"object","properties":response_fields,"required":list(response_fields)}}}
         op["responses"]={"200":{"description":"Original result on replay","content":payload},

@@ -2198,9 +2198,63 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/accept-campus-transfer/:
+    post:
+      operationId: emergency_accept_campus_transfer
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusTransferAction'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampusTransferAction'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampusTransferAction'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/actions/accept-coverage/:
     post:
       operationId: emergency_accept_coverage
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ack'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Ack'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Ack'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/accept-result-follow-up/:
+    post:
+      operationId: emergency_accept_result_follow_up
       tags:
       - emergency
       requestBody:
@@ -2387,6 +2441,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/close-result-follow-up/:
+    post:
+      operationId: emergency_close_result_follow_up
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Narrative'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Narrative'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Narrative'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/actions/complete-task/:
     post:
       operationId: emergency_complete_task
@@ -2403,6 +2484,33 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/Ack'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/consultation-deadline/:
+    post:
+      operationId: emergency_consultation_deadline
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationDeadline'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultationDeadline'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultationDeadline'
         required: true
       security:
       - cookieAuth: []
@@ -2441,6 +2549,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/correct-departure/:
+    post:
+      operationId: emergency_correct_departure
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartureCorrection'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DepartureCorrection'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DepartureCorrection'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/actions/decide/:
     post:
       operationId: emergency_decide
@@ -2457,6 +2592,60 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/EDDisposition'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/declare-capacity/:
+    post:
+      operationId: emergency_declare_capacity
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclareCapacity'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeclareCapacity'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeclareCapacity'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/decline-campus-transfer/:
+    post:
+      operationId: emergency_decline_campus_transfer
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
         required: true
       security:
       - cookieAuth: []
@@ -2538,6 +2727,114 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/EDHandover'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/escalate-consultation/:
+    post:
+      operationId: emergency_escalate_consultation
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationEscalation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultationEscalation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultationEscalation'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/finish-capacity/:
+    post:
+      operationId: emergency_finish_capacity
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishCapacity'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FinishCapacity'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FinishCapacity'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/finish-surge-duty/:
+    post:
+      operationId: emergency_finish_surge_duty
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishSurgeDuty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FinishSurgeDuty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FinishSurgeDuty'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/grant-surge-duty/:
+    post:
+      operationId: emergency_grant_surge_duty
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantSurgeDuty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GrantSurgeDuty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GrantSurgeDuty'
         required: true
       security:
       - cookieAuth: []
@@ -2684,6 +2981,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/observation-plan/:
+    post:
+      operationId: emergency_observation_plan
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationPlan'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ObservationPlan'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ObservationPlan'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/actions/observation-start/:
     post:
       operationId: emergency_observation_start
@@ -2738,9 +3062,63 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/offer-campus-transfer/:
+    post:
+      operationId: emergency_offer_campus_transfer
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusTransferOffer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampusTransferOffer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampusTransferOffer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/actions/offer-coverage/:
     post:
       operationId: emergency_offer_coverage
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EDHandover'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EDHandover'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EDHandover'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/offer-result-follow-up/:
+    post:
+      operationId: emergency_offer_result_follow_up
       tags:
       - emergency
       requestBody:
@@ -2808,6 +3186,195 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/Narrative'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/receive-campus-transfer/:
+    post:
+      operationId: emergency_receive_campus_transfer
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveCampusTransfer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReceiveCampusTransfer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReceiveCampusTransfer'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/record-exceptional-departure/:
+    post:
+      operationId: emergency_record_exceptional_departure
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionalDeparture'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExceptionalDeparture'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExceptionalDeparture'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/record-safeguarding/:
+    post:
+      operationId: emergency_record_safeguarding
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafeguardingNote'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SafeguardingNote'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SafeguardingNote'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/resuscitation-addendum/:
+    post:
+      operationId: emergency_resuscitation_addendum
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResuscitationAddendum'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResuscitationAddendum'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResuscitationAddendum'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/resuscitation-end/:
+    post:
+      operationId: emergency_resuscitation_end
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/resuscitation-event/:
+    post:
+      operationId: emergency_resuscitation_event
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResuscitationEvent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResuscitationEvent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResuscitationEvent'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/actions/resuscitation-start/:
+    post:
+      operationId: emergency_resuscitation_start
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResuscitationTime'
         required: true
       security:
       - cookieAuth: []
@@ -2981,6 +3548,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/actions/withdraw-campus-transfer/:
+    post:
+      operationId: emergency_withdraw_campus_transfer
+      tags:
+      - emergency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CampusTransferClosure'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/units/{unit}/{resource}/:
     get:
       operationId: emergency_units_retrieve
@@ -3010,6 +3604,74 @@ paths:
   /api/v1/emergency/units/{unit}/board/:
     get:
       operationId: emergency_units_board_retrieve
+      parameters:
+      - in: query
+        name: area
+        schema:
+          type: string
+        description: Treatment area label from the unit area list.
+      - in: query
+        name: boarding
+        schema:
+          type: string
+          enum:
+          - '1'
+      - in: query
+        name: clinician
+        schema:
+          type: integer
+        description: Treating physician user ID.
+      - in: query
+        name: mine
+        schema:
+          type: string
+          enum:
+          - '1'
+      - in: query
+        name: nurse
+        schema:
+          type: integer
+        description: Assigned nurse user ID.
+      - in: query
+        name: overdue
+        schema:
+          type: string
+          enum:
+          - '1'
+      - in: query
+        name: priority
+        schema:
+          type: string
+          enum:
+          - '1'
+          - '2'
+          - '3'
+          - unassessed
+      - in: query
+        name: space
+        schema:
+          type: integer
+        description: Currently occupied ED space ID.
+      - in: path
+        name: unit
+        schema:
+          type: integer
+        required: true
+      tags:
+      - emergency
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/units/{unit}/campus-comparison/:
+    get:
+      operationId: emergency_units_campus_comparison_retrieve
       parameters:
       - in: path
         name: unit
@@ -3070,9 +3732,90 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/emergency/units/{unit}/result-followups/{id}/:
+    get:
+      operationId: emergency_units_result_followups_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: unit
+        schema:
+          type: integer
+        required: true
+      tags:
+      - emergency
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/emergency/units/{unit}/visits/{id}/:
     get:
       operationId: emergency_units_visits_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: unit
+        schema:
+          type: integer
+        required: true
+      tags:
+      - emergency
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/units/{unit}/visits/{id}/resuscitation/:
+    get:
+      operationId: emergency_units_visits_resuscitation_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: unit
+        schema:
+          type: integer
+        required: true
+      tags:
+      - emergency
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/emergency/units/{unit}/visits/{id}/safeguarding/:
+    get:
+      operationId: emergency_units_visits_safeguarding_retrieve
       parameters:
       - in: path
         name: id
@@ -6451,6 +7194,31 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 0
+      - in: query
+        name: series
+        schema:
+          type: string
+          maxLength: 64
+          minLength: 1
+      - in: query
+        name: view
+        schema:
+          enum:
+          - instances
+          - series
+          type: string
+          default: instances
+          minLength: 1
+        description: |-
+          * `instances` - instances
+          * `series` - series
       tags:
       - radiology
       security:
@@ -6467,6 +7235,13 @@ paths:
     get:
       operationId: radiology_instance_preview
       parameters:
+      - in: query
+        name: frame
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 1
       - in: path
         name: id
         schema:
@@ -8010,6 +8785,87 @@ paths:
           description: Outside scope or missing
         '409':
           description: Conflict
+  /api/v1/nursing/actions/clarify-ed-order/:
+    post:
+      operationId: nursing_clarify_ed_order
+      description: Requires doctor. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                ed_visit:
+                  type: string
+                  format: uuid
+                prescription:
+                  type: integer
+                  minimum: 1
+                amount:
+                  oneOf:
+                  - type: number
+                  - type: string
+                    format: decimal
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                route:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                scheduled:
+                  type: string
+                  format: date-time
+                  description: UTC offset required
+              required:
+              - request_key
+              - ed_visit
+              - prescription
+              - amount
+              - unit
+              - route
+              - scheduled
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
   /api/v1/nursing/actions/set-course/:
     post:
       operationId: nursing_set_course
@@ -8207,6 +9063,88 @@ paths:
           description: Outside scope or missing
         '409':
           description: Conflict
+  /api/v1/nursing/actions/verify-ed-dose/:
+    post:
+      operationId: nursing_verify_ed_dose
+      description: Requires nurse. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                ed_visit:
+                  type: string
+                  format: uuid
+                occurrence:
+                  type: integer
+                  minimum: 1
+                patient_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                package_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                method:
+                  type: string
+                  enum:
+                  - manual
+                  - simulated
+              required:
+              - request_key
+              - ed_visit
+              - occurrence
+              - patient_identifier
+              - package_identifier
+              - method
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  matched:
+                    type: boolean
+                required:
+                - id
+                - matched
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  matched:
+                    type: boolean
+                required:
+                - id
+                - matched
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
   /api/v1/nursing/actions/verify-dose/:
     post:
       operationId: nursing_verify_dose
@@ -8281,6 +9219,161 @@ paths:
                 required:
                 - id
                 - matched
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
+  /api/v1/nursing/actions/assign-ed-dose-checker/:
+    post:
+      operationId: nursing_assign_ed_dose_checker
+      description: Requires ward_manager. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                verification:
+                  type: integer
+                  minimum: 1
+                nurse:
+                  type: integer
+                  minimum: 1
+              required:
+              - request_key
+              - verification
+              - nurse
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
+  /api/v1/nursing/actions/second-check-ed-dose/:
+    post:
+      operationId: nursing_second_check_ed_dose
+      description: Requires nurse. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                ed_visit:
+                  type: string
+                  format: uuid
+                occurrence:
+                  type: integer
+                  minimum: 1
+                verification:
+                  type: integer
+                  minimum: 1
+                patient_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                package_identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                amount:
+                  oneOf:
+                  - type: number
+                  - type: string
+                    format: decimal
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                route:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                scheduled_time:
+                  type: string
+                  format: date-time
+                  description: UTC offset required
+              required:
+              - request_key
+              - ed_visit
+              - occurrence
+              - verification
+              - patient_identifier
+              - package_identifier
+              - amount
+              - unit
+              - route
+              - scheduled_time
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
         '400':
           description: Invalid input
         '403':
@@ -8384,6 +9477,106 @@ paths:
           description: Outside scope or missing
         '409':
           description: Conflict
+  /api/v1/nursing/actions/record-ed-administration/:
+    post:
+      operationId: nursing_record_ed_administration
+      description: Requires nurse. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                ed_visit:
+                  type: string
+                  format: uuid
+                occurrence:
+                  type: integer
+                  minimum: 1
+                verification:
+                  type: integer
+                  minimum: 1
+                supply:
+                  type: integer
+                  minimum: 1
+                amount:
+                  oneOf:
+                  - type: number
+                  - type: string
+                    format: decimal
+                unit:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                route:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                scheduled_time:
+                  type: string
+                  format: date-time
+                  description: UTC offset required
+                occurred:
+                  type: string
+                  format: date-time
+                  description: UTC offset required
+                confirm:
+                  type: boolean
+                allergy_reviewed:
+                  type: boolean
+              required:
+              - request_key
+              - ed_visit
+              - occurrence
+              - verification
+              - supply
+              - amount
+              - unit
+              - route
+              - scheduled_time
+              - occurred
+              - confirm
+              - allergy_reviewed
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
   /api/v1/nursing/actions/record-administration/:
     post:
       operationId: nursing_record_administration
@@ -8450,6 +9643,85 @@ paths:
               - occurred
               - confirm
               - allergy_reviewed
+              additionalProperties: false
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Original result on replay
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '400':
+          description: Invalid input
+        '403':
+          description: Permission denied
+        '404':
+          description: Outside scope or missing
+        '409':
+          description: Conflict
+  /api/v1/nursing/actions/record-ed-not-given/:
+    post:
+      operationId: nursing_record_ed_not_given
+      description: Requires nurse. Send a stable request_key UUID on retries.
+      tags:
+      - nursing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                request_key:
+                  type: string
+                  format: uuid
+                ed_visit:
+                  type: string
+                  format: uuid
+                occurrence:
+                  type: integer
+                  minimum: 1
+                status:
+                  type: string
+                  enum:
+                  - refused
+                  - held
+                  - omitted
+                  - delayed
+                  - unavailable
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                occurred:
+                  type: string
+                  format: date-time
+                  description: UTC offset required
+              required:
+              - request_key
+              - ed_visit
+              - occurrence
+              - status
+              - reason
+              - occurred
               additionalProperties: false
       security:
       - cookieAuth: []
@@ -12374,6 +13646,70 @@ components:
         * `unknown` - unknown
         * `current` - current
         * `overdue` - overdue
+    CampusTransferAction:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        transfer:
+          type: integer
+          minimum: 1
+      required:
+      - request_key
+      - transfer
+      - unit
+    CampusTransferClosure:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        transfer:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - reason
+      - request_key
+      - transfer
+      - unit
+    CampusTransferOffer:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        receiving_duty:
+          type: integer
+          minimum: 1
+      required:
+      - detail
+      - receiving_duty
+      - request_key
+      - revision
+      - unit
+      - visit
     CategoryData:
       type: object
       properties:
@@ -12386,6 +13722,14 @@ components:
       required:
       - id
       - name
+    CategoryEnum:
+      enum:
+      - safeguarding
+      - special-population
+      type: string
+      description: |-
+        * `safeguarding` - safeguarding
+        * `special-population` - special-population
     Clean:
       type: object
       properties:
@@ -12485,6 +13829,70 @@ components:
       required:
       - token
       - uid
+    ConsultationDeadline:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        consultation:
+          type: string
+          format: uuid
+        response_due_at:
+          type: string
+          format: date-time
+      required:
+      - consultation
+      - detail
+      - request_key
+      - response_due_at
+      - revision
+      - unit
+      - visit
+    ConsultationEscalation:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        recipient:
+          type: integer
+          minimum: 1
+        consultation:
+          type: string
+          format: uuid
+      required:
+      - consultation
+      - detail
+      - recipient
+      - request_key
+      - revision
+      - unit
+      - visit
     Content:
       type: object
       properties:
@@ -12594,6 +14002,37 @@ components:
         * `Verify` - Verify
         * `Decline` - Decline
         * `Dispense` - Dispense
+    DeclareCapacity:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        expires:
+          type: string
+          format: date-time
+        staffed_bays:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        area:
+          type: string
+          maxLength: 80
+        temporary_bays:
+          type: string
+          maxLength: 2000
+      required:
+      - expires
+      - reason
+      - request_key
+      - staffed_bays
+      - unit
     Department:
       type: object
       properties:
@@ -12621,6 +14060,43 @@ components:
       - location
       - location_name
       - name
+    DepartureCorrection:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        kind:
+          $ref: '#/components/schemas/ExceptionalDepartureKindEnum'
+        departed_at:
+          type: string
+          format: date-time
+        original_event:
+          type: integer
+          minimum: 1
+        previous_event:
+          type: integer
+          minimum: 1
+      required:
+      - departed_at
+      - detail
+      - original_event
+      - request_key
+      - revision
+      - unit
+      - visit
     DischargeSummary:
       type: object
       properties:
@@ -12994,6 +14470,45 @@ components:
       - kind
       - medicine
       - reversed
+    ExceptionalDeparture:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        kind:
+          $ref: '#/components/schemas/ExceptionalDepartureKindEnum'
+        departed_at:
+          type: string
+          format: date-time
+      required:
+      - departed_at
+      - detail
+      - kind
+      - request_key
+      - revision
+      - unit
+      - visit
+    ExceptionalDepartureKindEnum:
+      enum:
+      - before-evaluation
+      - patient-directed
+      type: string
+      description: |-
+        * `before-evaluation` - before-evaluation
+        * `patient-directed` - patient-directed
     ExportConsentInput:
       type: object
       properties:
@@ -13005,6 +14520,70 @@ components:
       required:
       - granted
       - revision
+    FinishCapacity:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        declaration:
+          type: integer
+          minimum: 1
+      required:
+      - declaration
+      - reason
+      - request_key
+      - unit
+    FinishSurgeDuty:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        duty:
+          type: integer
+          minimum: 1
+      required:
+      - duty
+      - reason
+      - request_key
+      - unit
+    GrantSurgeDuty:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        expires:
+          type: string
+          format: date-time
+        staff:
+          type: integer
+          minimum: 1
+      required:
+      - expires
+      - reason
+      - request_key
+      - staff
+      - unit
     Handover:
       type: object
       properties:
@@ -13606,6 +15185,38 @@ components:
       description: |-
         * `nursing_note` - nursing_note
         * `vital` - vital
+    ObservationPlan:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        recipient:
+          type: integer
+          minimum: 1
+        review_at:
+          type: string
+          format: date-time
+      required:
+      - detail
+      - recipient
+      - request_key
+      - review_at
+      - revision
+      - unit
+      - visit
     OperationsCounts:
       type: object
       properties:
@@ -13691,11 +15302,13 @@ components:
         appointment:
           type: integer
           minimum: 1
+        ed_visit:
+          type: string
+          format: uuid
         directions:
           type: string
           maxLength: 500
       required:
-      - appointment
       - code
       - directions
       - quantity
@@ -15057,6 +16670,34 @@ components:
       required:
       - expiry
       - lot
+    ReceiveCampusTransfer:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        transfer:
+          type: integer
+          minimum: 1
+        patient_reference:
+          type: string
+          maxLength: 32
+        patient_name:
+          type: string
+          maxLength: 200
+        source_departed_at:
+          type: string
+          format: date-time
+      required:
+      - patient_name
+      - patient_reference
+      - request_key
+      - source_departed_at
+      - transfer
+      - unit
     RecentMovement:
       type: object
       properties:
@@ -15232,6 +16873,103 @@ components:
         * `text` - text
         * `numeric` - numeric
         * `categorical` - categorical
+    ResuscitationAddendum:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        original_event:
+          type: integer
+          minimum: 1
+      required:
+      - detail
+      - original_event
+      - request_key
+      - revision
+      - unit
+      - visit
+    ResuscitationEvent:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        observed_at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/ResuscitationEventKindEnum'
+      required:
+      - detail
+      - kind
+      - observed_at
+      - request_key
+      - revision
+      - unit
+      - visit
+    ResuscitationEventKindEnum:
+      enum:
+      - observation
+      - intervention
+      - team-update
+      type: string
+      description: |-
+        * `observation` - observation
+        * `intervention` - intervention
+        * `team-update` - team-update
+    ResuscitationTime:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        observed_at:
+          type: string
+          format: date-time
+      required:
+      - detail
+      - observed_at
+      - request_key
+      - revision
+      - unit
+      - visit
     ReviewInput:
       type: object
       properties:
@@ -15314,6 +17052,10 @@ components:
         review_note:
           type: string
           maxLength: 300
+        ed_visit:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - campus
       - clinician
@@ -15325,6 +17067,36 @@ components:
       - patient
       - quantity
       - remaining_quantity
+    SafeguardingNote:
+      type: object
+      properties:
+        request_key:
+          type: string
+          format: uuid
+        unit:
+          type: integer
+          minimum: 1
+        visit:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        detail:
+          type: string
+          maxLength: 1000
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        original_record:
+          type: integer
+          minimum: 1
+      required:
+      - category
+      - detail
+      - request_key
+      - revision
+      - unit
+      - visit
     SessionResponse:
       type: object
       properties:

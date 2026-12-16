@@ -1,8 +1,8 @@
 # CareBridge Hospital 1.6 — Emergency Department
 
-**Development build 1.6.0+50000** for synthetic integration testing. Read the [verification report](CareBridge-1.6-Verification-Report.md), [integration plan](CareBridge-1.6-Integration-Plan.md) and [phase checklist](docs/CAREBRIDGE_1_6_IMPLEMENTATION_CHECKLIST.md).
+**Integrated portfolio build `1.6.0+50005`** for synthetic development. The Emergency result follow-up workspace shows incoming handovers, assigned cases, and released findings. Start with [Windows development](docs/WINDOWS_DEVELOPMENT.md), the [current requirements matrix](docs/MASTER_REQUIREMENTS_MATRIX.md), and the [test results](docs/TEST_RESULTS.md). The [build 50000 verification report](CareBridge-1.6-Verification-Report.md) records historical evidence.
 
-Use the existing Django/PostgreSQL setup below and apply migrations. On a disposable synthetic deployment, provision the existing CareBridge staff accounts and MFA as usual. Run `python manage.py configure_ed_training --help` to grant selected fictional staff a one-day unit appointment, optional demonstration triage entitlement and named treatment spaces. Open **Emergency department** on the staff dashboard. The training command never sets account passwords.
+Use the existing Django/PostgreSQL setup below and apply migrations. On a disposable synthetic deployment, provision the existing CareBridge staff accounts and MFA as usual. Run `python manage.py configure_ed_training --help` to grant selected fictional staff a one-day unit appointment, optional demonstration triage entitlement, and named treatment spaces. Use `--area` to group the spaces listed in that command under one treatment area. Open **Emergency department** on the staff dashboard. The training command never sets account passwords.
 
 ## Historical release information
 

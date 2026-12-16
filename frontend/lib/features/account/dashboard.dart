@@ -23,6 +23,25 @@ class _Workspace extends ConsumerStatefulWidget {
 }
 
 class _WorkspaceState extends ConsumerState<_Workspace> {
+  static const sectionIcons = <String, IconData>{
+    'Overview': Icons.dashboard_outlined,
+    'Laboratory': Icons.science_outlined,
+    'Laboratory results': Icons.science_outlined,
+    'Radiology': Icons.broken_image_outlined,
+    'Emergency department': Icons.emergency_outlined,
+    'Inpatient': Icons.local_hospital_outlined,
+    'Assigned patients': Icons.assignment_ind_outlined,
+    'Nursing management': Icons.monitor_heart_outlined,
+    'Unscheduled visits': Icons.person_add_alt_outlined,
+    'Referral inbox': Icons.inbox_outlined,
+    'Appointments': Icons.calendar_today_outlined,
+    'Pharmacy': Icons.medication_outlined,
+    'Audit events': Icons.history_outlined,
+    'Notifications': Icons.notifications_outlined,
+    'Directory management': Icons.groups_outlined,
+    'Schedule': Icons.event_available_outlined,
+  };
+
   String section = 'Appointments', status = '', appointmentSearch = '', period = '';
   int page = 1;
   String? error;
@@ -141,6 +160,11 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('Appointment times use your device time zone.',
+              style: Theme.of(context).textTheme.bodySmall),
+        ),
         DropdownButtonFormField<String>(
           initialValue: period,
           decoration: const InputDecoration(labelText:'Appointment period'),
@@ -320,7 +344,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
         'Hospital workspace';
     return _PageFrame(
       title,
-      (role == 'auditor' || _pharmacyRoles.contains(role)) ? 'Signed in as ${widget.user['username']}.' : 'Signed in as ${widget.user['username']}. Appointment times are shown in your device time zone.',
+      'Signed in as ${widget.user['username']}',
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -353,26 +377,46 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
           if (error != null) _Notice(error!),
           LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 760;
-              final nav = Wrap(
-                direction: wide ? Axis.vertical : Axis.horizontal,
-                spacing: 8,
-                runSpacing: 8,
-                children: sections
-                    .map(
-                      (name) => ChoiceChip(
-                        label: Text(name),
-                        selected: section == name,
-                        onSelected: (_) => setState(() {
-                          section = name;
-                          page = 1;
-                          error = null;
-                        }),
+              final wide = constraints.maxWidth >= 860;
+              final destinations = [
+                for (final name in sections)
+                  ChoiceChip(
+                    label: wide
+                        ? Row(children: [
+                            Icon(sectionIcons[name], size: 18, color: AppColors.teal),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+                          ])
+                        : Text(name),
+                    showCheckmark: !wide,
+                    backgroundColor: Colors.white,
+                    selectedColor: AppColors.pale,
+                    side: BorderSide(color: section == name ? AppColors.teal : AppColors.line),
+                    selected: section == name,
+                    onSelected: (_) => setState(() {
+                      section = name;
+                      page = 1;
+                      error = null;
+                    }),
+                  ),
+              ];
+              final nav = wide
+                  ? Panel(
+                      color: AppColors.fog,
+                      padding: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                            child: Text('Workspaces', style: Theme.of(context).textTheme.titleSmall),
+                          ),
+                          ...destinations,
+                        ],
                       ),
                     )
-                    .toList(),
-              );
-              final body = ['Laboratory','Laboratory results'].contains(section) ? _Laboratory(user:widget.user) : section == 'Emergency department' ? const _Emergency() : section == 'Radiology' ? const _Radiology() : section == 'Nursing management' ? const _NursingManagement() : section == 'Inpatient' ? _Inpatient(role) : section == 'Referral inbox' ? _ReferralInbox(page:page,next:(p)=>setState(()=>page=p)) : section == 'Unscheduled visits' ? _Intake(patient:patient) : section == 'Assigned patients' ? const _NursingWorklist() : section == 'Appointments'
+                  : Wrap(spacing: 6, runSpacing: 3, children: destinations);
+              final body = ['Laboratory','Laboratory results'].contains(section) ? _Laboratory(user:widget.user) : section == 'Emergency department' ? _Emergency(accountName: widget.user['username']?.toString() ?? '') : section == 'Radiology' ? const _Radiology() : section == 'Nursing management' ? const _NursingManagement() : section == 'Inpatient' ? _Inpatient(role) : section == 'Referral inbox' ? _ReferralInbox(page:page,next:(p)=>setState(()=>page=p)) : section == 'Unscheduled visits' ? _Intake(patient:patient) : section == 'Assigned patients' ? const _NursingWorklist() : section == 'Appointments'
                   ? appointments()
                   : section == 'Notifications'
                   ? _Data(
@@ -409,8 +453,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 177, child: nav),
-                    const SizedBox(width: 18),
+                    SizedBox(width: 248, child: nav),
+                    const SizedBox(width: 22),
                     Expanded(child: body),
                   ],
                 );
@@ -422,6 +466,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
           ),
         ],
       ),
+      maxWidth: 1320,
     );
   }
 }

@@ -22,6 +22,7 @@ class Appointment(models.Model):
     user = models.ForeignKey("care.User", related_name="ed_grants", on_delete=P)
     unit = models.ForeignKey(Unit, on_delete=P)
     expires = models.DateTimeField()
+    surge_expires = models.DateTimeField(null=True)
     triage = models.BooleanField(default=False)
 
     class Meta:
@@ -30,10 +31,35 @@ class Appointment(models.Model):
         ]
 
 
+class CapacityDeclaration(models.Model):
+    unit = models.ForeignKey(Unit, on_delete=P)
+    staffed_bays = models.PositiveSmallIntegerField()
+    opened_by = models.ForeignKey("care.User", related_name="+", on_delete=P)
+    reason = models.CharField(max_length=500)
+    opened = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField()
+    finished = models.DateTimeField(null=True)
+    finished_by = models.ForeignKey("care.User", related_name="+", on_delete=P, null=True)
+    finish_reason = models.CharField(max_length=500, blank=True)
+
+
+class SurgeDuty(models.Model):
+    appointment = models.ForeignKey(Appointment, on_delete=P, related_name="surge_history")
+    granted_by = models.ForeignKey("care.User", related_name="+", on_delete=P)
+    reason = models.CharField(max_length=500)
+    opened = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField()
+    finished = models.DateTimeField(null=True)
+    finished_by = models.ForeignKey("care.User", related_name="+", on_delete=P, null=True)
+    finish_reason = models.CharField(max_length=500, blank=True)
+
+
 class Space(models.Model):
     cleaner = models.ForeignKey("care.User", related_name="+", on_delete=P, null=True)
     unit = models.ForeignKey(Unit, on_delete=P)
     label = models.CharField(max_length=80)
+    area = models.CharField(max_length=80, blank=True, default="")
+    temporary_capacity = models.ForeignKey(CapacityDeclaration, related_name="bays", on_delete=P, null=True)
     status = models.CharField(max_length=16, default="available")
 
     class Meta:
@@ -92,6 +118,42 @@ class Event(models.Model):
     action = models.CharField(max_length=32)
     fields = models.JSONField(default=dict)
     recorded = models.DateTimeField(auto_now_add=True)
+
+
+class CampusTransfer(models.Model):
+    source = models.ForeignKey(Visit, related_name="campus_transfers", on_delete=P)
+    destination = models.ForeignKey(Unit, on_delete=P)
+    receiver = models.ForeignKey("care.User", related_name="+", on_delete=P)
+    offered_by = models.ForeignKey("care.User", related_name="+", on_delete=P)
+    received_visit = models.OneToOneField(Visit, related_name="incoming_campus_transfer", null=True, on_delete=P)
+    decision_at = models.DateTimeField()
+    summary = models.CharField(max_length=1000)
+    state = models.CharField(max_length=12, default="offered")
+    offered_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True)
+    closed_at = models.DateTimeField(null=True)
+    closure_reason = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source"], condition=Q(state__in=("offered", "accepted")),
+                name="ed_one_active_campus_transfer",
+            ),
+        ]
+
+
+class SafeguardingRecord(models.Model):
+    visit = models.ForeignKey(Visit, related_name="safeguarding_records", on_delete=P)
+    author = models.ForeignKey("care.User", related_name="+", on_delete=P)
+    author_role = models.CharField(max_length=24)
+    category = models.CharField(max_length=24)
+    detail = models.TextField(max_length=1000)
+    amends = models.ForeignKey("self", null=True, related_name="addenda", on_delete=P)
+    recorded = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["visit", "-id"], name="ed_safeguard_visit_recent")]
 
 
 class Receipt(models.Model):

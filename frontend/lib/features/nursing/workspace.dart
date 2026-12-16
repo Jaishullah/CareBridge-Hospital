@@ -106,95 +106,6 @@ class _NursingManagementState extends ConsumerState<_NursingManagement> {
     }
   }
 
-  Future<void> bedsideCommand(String action, String title, Json chartData,
-      Json dose, List<_Field> fields, Json extra,
-      {Json initial = const {}}) async {
-    final details =
-        '${chartData["patient"]} · ${chartData["patient_reference"]}\n'
-        '${dose["medicine"]} · ${dose["amount"]} ${dose["unit"]} · ${dose["route"]}\n'
-        'Scheduled ${dose["due"]}\nAllergy status: ${chartData["allergy_status"]}';
-    final saved =
-        await _edit(context, ref, title, 'nursing/actions/$action/', fields,
-            description: details,
-            original: initial,
-            extra: {
-              'placement': chartData['placement'],
-              'occurrence': dose['id'],
-              'request_key': newRequestKey(),
-              ...extra
-            },
-            confirm: title);
-    if (saved && mounted) ref.invalidate(_resource);
-  }
-
-  Widget bedside(Json data, Json dose, bool enabled) {
-    final supplies = <String, String>{
-      for (final stock in dose['supplies'])
-        stock['id'].toString(): 'Lot ${stock["lot"]} · issue ${stock["id"]}'
-    };
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(
-          '${dose["medicine"]} · ${dose["amount"]} ${dose["unit"]} · ${dose["route"]}'),
-      Text('Scheduled ${dose["due"]}'),
-      if (dose['verification'] != null)
-        Text(dose['matched'] == true
-            ? 'Identifiers matched'
-            : 'Identifier mismatch'),
-      if (enabled)
-        Wrap(spacing: 8, children: [
-          OutlinedButton(
-              onPressed: () => bedsideCommand(
-                      'verify-dose', 'Verify identifiers', data, dose, const [
-                    _Field('patient_identifier', 'Wristband identifier'),
-                    _Field('package_identifier', 'Package identifier')
-                  ], {
-                    'method': 'manual'
-                  }),
-              child: const Text('Verify identifiers')),
-          if (dose['matched'] == true && supplies.isNotEmpty)
-            OutlinedButton(
-                onPressed: () => bedsideCommand('record-administration',
-                        'Confirm administration', data, dose, [
-                      _Field('supply', 'Dispensed lot',
-                          choices: supplies, numeric: true),
-                      const _Field(
-                          'occurred', 'Actual occurrence time with offset')
-                    ], {
-                      'verification': dose['verification'],
-                      'scheduled_time': dose['due'],
-                      'amount': dose['amount'],
-                      'unit': dose['unit'],
-                      'route': dose['route'],
-                      'confirm': true,
-                      'allergy_reviewed': true
-                    },
-                        initial: {
-                          if (supplies.length == 1)
-                            'supply': supplies.keys.single,
-                          'occurred': DateTime.now().toUtc().toIso8601String()
-                        }),
-                child: const Text('Review dose and allergies')),
-          TextButton(
-              onPressed: () => bedsideCommand('record-not-given',
-                      'Record nonadministration', data, dose, const [
-                    _Field('status', 'Outcome', choices: {
-                      'refused': 'Refused',
-                      'held': 'Held',
-                      'omitted': 'Omitted',
-                      'delayed': 'Delayed',
-                      'unavailable': 'Unavailable'
-                    }),
-                    _Field('reason', 'Reason'),
-                    _Field('occurred', 'Actual occurrence time with offset')
-                  ], {},
-                      initial: {
-                        'occurred': DateTime.now().toUtc().toIso8601String()
-                      }),
-              child: const Text('Record nonadministration'))
-        ])
-    ]);
-  }
-
   Widget fields(Json row) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final e in row.entries) ...[
@@ -263,8 +174,8 @@ class _NursingManagementState extends ConsumerState<_NursingManagement> {
                                 _ObservationTrends(data['placement'],
                                     key: ValueKey(data['placement'])),
                               for (final dose in data['due_doses'] ?? [])
-                                bedside(Json.from(data), Json.from(dose),
-                                    cap['demo_emar'] == true),
+                                _bedsideDose(context, ref, Json.from(data),
+                                    Json.from(dose), cap['demo_emar'] == true),
                               for (final key in [
                                 'pending_activities',
                                 'incoming_handovers',
@@ -322,6 +233,45 @@ class _NursingManagementState extends ConsumerState<_NursingManagement> {
                               ].whereType<Object>().join(' · ')),
                               children: [
                                 fields(row),
+                                if (section == 'ed-dose-checks' &&
+                                    actions.containsKey('assign-ed-dose-checker'))
+                                  TextButton(
+                                      onPressed: () =>
+                                          write('assign-ed-dose-checker',
+                                              actions['assign-ed-dose-checker'],
+                                              {'verification': row['id']}),
+                                      child: const Text('Assign independent checker')),
+                                if (section == 'ed-dose-checks' &&
+                                    actions.containsKey('second-check-ed-dose'))
+                                  TextButton(
+                                      onPressed: () => write(
+                                          'second-check-ed-dose',
+                                          actions['second-check-ed-dose'], {
+                                        'ed_visit': row['ed_visit'],
+                                        'verification': row['id'],
+                                        'occurrence': row['occurrence_id'],
+                                        'scheduled_time': row['due'],
+                                      }),
+                                      child: const Text('Record independent check')),
+                                if (section == 'orders' &&
+                                    row['state'] == 'clarified' &&
+                                    actions.containsKey('review-order'))
+                                  TextButton(
+                                      onPressed: () => write(
+                                          'review-order', actions['review-order'], {
+                                        'order': row['id'],
+                                        'revision': row['revision']
+                                      }),
+                                      child: const Text('Review training order')),
+                                if (section == 'corrections' &&
+                                    row['reviewed'] == null &&
+                                    actions.containsKey('approve-correction'))
+                                  TextButton(
+                                      onPressed: () => write(
+                                          'approve-correction',
+                                          actions['approve-correction'],
+                                          {'correction': row['id']}),
+                                      child: const Text('Review correction')),
                                 if (section == 'assignments' &&
                                     row['placement'] != null &&
                                     sections.contains('observations'))
@@ -452,4 +402,102 @@ class _ObservationPlot extends CustomPainter {
   @override
   bool shouldRepaint(_ObservationPlot old) =>
       old.points != points || old.color != color;
+}
+
+Widget _bedsideDose(BuildContext context, WidgetRef ref, Json data, Json dose,
+    bool enabled, {String? edVisit}) {
+  Future<void> bedsideCommand(String action, String title, Json chartData,
+      Json dose, List<_Field> fields, Json extra,
+      {Json initial = const {}}) async {
+    final details =
+        '${chartData["patient"]} · ${chartData["patient_reference"]}\n'
+        '${dose["medicine"]} · ${dose["amount"]} ${dose["unit"]} · ${dose["route"]}\n'
+        'Scheduled ${dose["due"]}\nAllergy status: ${chartData["allergy_status"]}';
+    final endpoint = edVisit == null
+        ? action
+        : ({
+            'verify-dose': 'verify-ed-dose',
+            'record-administration': 'record-ed-administration',
+            'record-not-given': 'record-ed-not-given',
+          }[action]!);
+    final saved =
+        await _edit(context, ref, title, 'nursing/actions/$endpoint/', fields,
+            description: details,
+            original: initial,
+            extra: {
+              if (edVisit == null) 'placement': chartData['placement'],
+              if (edVisit != null) 'ed_visit': edVisit,
+              'occurrence': dose['id'],
+              'request_key': newRequestKey(),
+              ...extra
+            },
+            confirm: title);
+    if (saved && context.mounted) ref.invalidate(_resource);
+  }
+
+  final supplies = <String, String>{
+    for (final stock in dose['supplies'])
+      stock['id'].toString(): 'Lot ${stock["lot"]} · issue ${stock["id"]}'
+  };
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(
+        '${dose["medicine"]} · ${dose["amount"]} ${dose["unit"]} · ${dose["route"]}'),
+    Text('Scheduled ${dose["due"]}'),
+    if (dose['verification'] != null)
+      Text(dose['matched'] == true
+          ? 'Identifiers matched'
+          : 'Identifier mismatch'),
+    if (enabled)
+      Wrap(spacing: 8, children: [
+        OutlinedButton(
+            onPressed: () => bedsideCommand(
+                    'verify-dose', 'Verify identifiers', data, dose, const [
+                  _Field('patient_identifier', 'Wristband identifier'),
+                  _Field('package_identifier', 'Package identifier')
+                ], {
+                  'method': 'manual'
+                }),
+            child: const Text('Verify identifiers')),
+        if (dose['matched'] == true && supplies.isNotEmpty)
+          OutlinedButton(
+              onPressed: () => bedsideCommand('record-administration',
+                      'Confirm administration', data, dose, [
+                    _Field('supply', 'Dispensed lot',
+                        choices: supplies, numeric: true),
+                    const _Field(
+                        'occurred', 'Actual occurrence time with offset')
+                  ], {
+                    'verification': dose['verification'],
+                    'scheduled_time': dose['due'],
+                    'amount': dose['amount'],
+                    'unit': dose['unit'],
+                    'route': dose['route'],
+                    'confirm': true,
+                    'allergy_reviewed': true
+                  },
+                      initial: {
+                        if (supplies.length == 1)
+                          'supply': supplies.keys.single,
+                        'occurred': DateTime.now().toUtc().toIso8601String()
+                      }),
+              child: const Text('Review dose and allergies')),
+        TextButton(
+            onPressed: () => bedsideCommand('record-not-given',
+                    'Record nonadministration', data, dose, const [
+                  _Field('status', 'Outcome', choices: {
+                    'refused': 'Refused',
+                    'held': 'Held',
+                    'omitted': 'Omitted',
+                    'delayed': 'Delayed',
+                    'unavailable': 'Unavailable'
+                  }),
+                  _Field('reason', 'Reason'),
+                  _Field('occurred', 'Actual occurrence time with offset')
+                ], {},
+                    initial: {
+                      'occurred': DateTime.now().toUtc().toIso8601String()
+                    }),
+            child: const Text('Record nonadministration'))
+      ])
+  ]);
 }

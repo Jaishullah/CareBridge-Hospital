@@ -22,8 +22,8 @@ def review_digest(rows, reported):
 
 
 def medication_snapshot(visit, visits, user):
-    prescriptions = Prescription.objects.filter(
-        appointment__patient_id=visit.patient_id, prescriber=user, location_id=visit.campus_id
+    prescriptions = Prescription.objects.for_patient(visit.patient_id).filter(
+        prescriber=user, location_id=visit.campus_id
     ).order_by("pk")
     rows = list(prescriptions.values(*ORDER_FIELDS))
     reported = list(

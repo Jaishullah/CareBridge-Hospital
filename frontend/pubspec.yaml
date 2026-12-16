@@ -1,7 +1,7 @@
 name: hospital_platform
 description: CareBridge Hospital 1.6 Emergency Department
 publish_to: none
-version: 1.6.0+50001
+version: 1.6.0+50005
 environment:
   sdk: '>=3.5.0 <4.0.0'
   flutter: '>=3.38.5'

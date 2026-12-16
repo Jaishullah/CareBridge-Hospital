@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.db import connections,close_old_connections
 from care.models import User
 from radiology.models import ImagingOrder,Report,Communication
+from .fhir_schema import assert_r4_schema
 from .test_inpatient import ip,api
 
 pytestmark=pytest.mark.django_db
@@ -80,15 +81,7 @@ def test_reporting_chain(ris):
     fhir=pdf.replace("/pdf/","/fhir/")
     exported=api(x.s.patient).get(fhir).json()
     assert exported["resourceType"]=="DiagnosticReport" and exported["status"]=="final"
-    import os
-    if schema_path:=os.environ.get("CB_FHIR_SCHEMA"):
-        import json,zipfile
-        from jsonschema import Draft6Validator
-        with zipfile.ZipFile(schema_path) as z:
-            schema=json.loads(z.read("fhir.schema.json"))
-        schema.pop("oneOf",None)
-        schema["$ref"]="#/definitions/DiagnosticReport"
-        Draft6Validator(schema).validate(exported)
+    assert_r4_schema(exported)
     assert api(x.s.other).get(fhir).status_code==404
     response=api(x.s.patient).get(pdf)
     assert response.content.startswith(b"%PDF") and api(x.s.other).get(pdf).status_code==404
@@ -185,6 +178,82 @@ def test_archive_unconfigured_and_denial(ris):
     path=BASE+f"orders/{x.order}/images/"
     assert api(x.reader).get(path).status_code==503
     assert api(x.s.patient).get(path).status_code==403
+
+
+
+@pytest.mark.parametrize(
+    ("archive_fault", "expected_status"),
+    [("ambiguous", 409), ("timeout", 503), ("oversized", 503)],
+)
+def test_archive_rejects_unusable_responses(ris, settings, monkeypatch, archive_fault, expected_status):
+    from contextlib import nullcontext
+    from email.message import Message
+    from types import SimpleNamespace
+    from radiology import archive
+
+    do(ris.scheduler, "schedule", order=ris.order, revision=1, **ris.booking)
+    ImagingOrder.objects.filter(pk=ris.order).update(study_uid="2.25.1")
+    settings.RIS_ARCHIVES = {str(ris.s.campus.pk): {"url": "http://127.0.0.1:18042/dicom-web"}}
+
+    def open_response(request, *, timeout):
+        assert request.headers["Accept"] == "application/dicom+json"
+        assert timeout == 5
+        if archive_fault == "timeout":
+            raise TimeoutError()
+        body = b"[{}, {}]" if archive_fault == "ambiguous" else b"x" * (8 * 1024 * 1024 + 1)
+        headers = Message()
+        headers["Content-Type"] = "application/dicom+json"
+        return nullcontext(SimpleNamespace(status=200, headers=headers, read=lambda limit: body[:limit]))
+
+    monkeypatch.setattr(archive, "build_opener", lambda *_: SimpleNamespace(open=open_response))
+    path = BASE + f"orders/{ris.order}/images/"
+    assert api(ris.reader).get(path).status_code == expected_status
+
+
+def test_archive_denies_other_campus_and_revoked_credentials(ris):
+    from radiology.models import Credential
+
+    do(ris.scheduler, "schedule", order=ris.order, revision=1, **ris.booking)
+    ImagingOrder.objects.filter(pk=ris.order).update(study_uid="2.25.1")
+    path = BASE + f"orders/{ris.order}/images/"
+    other_reader = User.objects.create_user(
+        username="synthetic-other-campus-reader", role="radiologist", location=ris.s.second,
+    )
+    assert api(other_reader).get(path).status_code == 404
+    assert Credential.objects.filter(staff=ris.reader, active=True).update(active=False) == 1
+    assert api(ris.reader).get(path).status_code == 404
+
+
+def test_archive_denies_expired_session(ris, settings):
+    import secrets
+
+    import pyotp
+    from django.contrib.sessions.models import Session
+    from rest_framework.test import APIClient
+
+    from identity.services import store_factor
+    from .test_identity import send
+
+    settings.RIS_ARCHIVES = {}
+    do(ris.scheduler, "schedule", order=ris.order, revision=1, **ris.booking)
+    ImagingOrder.objects.filter(pk=ris.order).update(study_uid="2.25.1")
+    password = secrets.token_urlsafe(24)
+    secret = pyotp.random_base32()
+    ris.reader.set_password(password)
+    ris.reader.save(update_fields=["password"])
+    store_factor(ris.reader, secret)
+    client = APIClient(enforce_csrf_checks=True)
+    login = send(client, "login/", {
+        "username": ris.reader.username, "password": password, "otp": pyotp.TOTP(secret).now(),
+    })
+    assert login.status_code == 200, login.content
+    path = BASE + f"orders/{ris.order}/images/"
+    assert client.get(path).status_code == 503
+    Session.objects.filter(session_key=client.session.session_key).update(
+        expire_date=timezone.now() - timedelta(seconds=1),
+    )
+    assert client.get(path).status_code == 403
+
 
 
 def test_staff_absence_and_reporting(ris):

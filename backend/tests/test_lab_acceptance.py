@@ -2,6 +2,8 @@
 from datetime import timedelta
 
 import pytest
+
+from .fhir_schema import assert_r4_schema
 from django.utils import timezone
 from laboratory.models import LabOrderItem, LabEvent
 from .test_laboratory_workflow import lab, action, client, collect, get, ok, order, post
@@ -117,6 +119,7 @@ def test_local_exchange_collection_resolves_released_references(lab):
     ok(action(lab.reviewer,item,"release"))
     report.refresh_from_db()
     bundle = training_collection(report)
+    assert_r4_schema(bundle)
     ids = {entry["fullUrl"].split("/fhir/")[1] for entry in bundle["entry"]}
     assert len(ids) == len(bundle["entry"])
 

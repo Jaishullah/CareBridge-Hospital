@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
 import '../core/local_day.dart';
+import '../ui/design.dart';
 
 part 'account/dashboard.dart';
 part 'account/laboratory.dart';
@@ -87,11 +88,11 @@ class _PageFrame extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(title, style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 6),
-            Text(description),
-            const SizedBox(height: 20),
-            child,
+              Semantics(header: true, child: Text(title, style: AppTypography.title)),
+              const SizedBox(height: 8),
+              Text(description, style: AppTypography.body),
+              const SizedBox(height: 20),
+              child,
           ],
         ),
       ),
@@ -103,9 +104,9 @@ class _Panel extends StatelessWidget {
   final Widget child;
   const _Panel(this.child);
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(padding: const EdgeInsets.all(18), child: child),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Panel(padding: 18, child: child),
   );
 }
 

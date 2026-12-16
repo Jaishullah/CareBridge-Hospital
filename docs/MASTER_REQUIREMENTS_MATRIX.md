@@ -4,6 +4,24 @@ This register retains each source statement, list item or table row for traceabi
 
 Use evidence links as each item is verified. A source entry or historical result alone does not establish current acceptance.
 
+## Current status by workflow
+
+The review applies to the 1.6.0+50004 development checkpoint. It includes corrections to departure records, ED observation plans and trends, consultation escalation, temporary bay capacity and surge duty. The baseline and current evidence are recorded in [test results](TEST_RESULTS.md) and the [local interoperability checks](INTEGRATION_TEST_RESULTS.md). The numbered master brief sections below refer to the enterprise brief supplied for this review.
+
+| Master brief | Module | Status | Implementation and evidence | Remaining acceptance |
+|---|---|---|---|---|
+| 9 | Hospital and identity | Partially implemented | Directory, appointments, reception, session/MFA and campus scope are covered by `test_patient_journey.py`, `test_identity.py` and `test_campus_auditor.py`. The prior seed verification counted 3 campuses, 100 departments and 624 doctors. | Full multi-role outpatient journey and portal review. |
+| 10 | Pharmacy | Partially implemented | PostgreSQL tests cover pharmacy stock, partial dispensing, reversals, reports and procurement through `test_pharmacy*.py`. | Clinical pharmacy policy and production prescribing acceptance. Synthetic ED prescriptions use the existing stock ledger and retain the ED visit link. |
+| 11 | Laboratory | Partially implemented | The original LIS and encounter link are present. Restored custody, worklists, equipment history, quality incidents, optional policy windows and unavailable-result handling have API tests. Both populated upgrade paths preserved the compared rows. | The rebuilt Web bundle includes the restored screens. Complete the broader laboratory journeys and authorized analyzer and external LIS acceptance. |
+| 12, 20 | EHR and patient portal | Partially implemented | EHR tests cover encounter intake, revisions, orders, clinical document scope and withdrawal. Released Laboratory and radiology reports are available through existing patient workflows. | Cross-module visit history, discharge and follow-up acceptance, plus review of portal consent and disclosure policies. |
+| 13 | Inpatient | Partially implemented | `test_inpatient.py` covers bed reservation, placement, nursing handover, transfers, discharge and turnover. ED boarding tests exercise ward acknowledgement before physical admission. | Clinical takeover and populated cross-campus journey acceptance. |
+| 14 | Nursing | Partially implemented | `test_nursing.py` covers assignments, bedside verification, inpatient eMAR and corrections, finite courses and competing writes. | Clinical ED eMAR acceptance, approved wall-clock and PRN policies, workforce swaps and outstanding reporting workflows. The synthetic ED path covers verified administration, refusal, independent checks and reviewed corrections. |
+| 15 | Radiology | Partially implemented | `test_radiology.py` covers scheduling, report release, screening and archive authorization. The compiled 50003 Web build displayed a synthetic preview from a live loopback Orthanc. Additional tests verified archive scope and failure behavior. | New-build order-to-report browser acceptance, larger and multi-frame studies, durable external delivery, and authorized modality acceptance. |
+| 16 | Emergency | Partially implemented | ED tests cover temporary identity correction, physician coverage, triage history, admission and discharge gates, and genuine Laboratory result release. The board supports treatment-area and nurse filtering and source-backed diagnostic, consultation and assigned observation-task indicators. Exceptional departure records preserve prior decisions and expose a scoped physician follow-up list. | Build 50004 locally verified the resuscitation timeline, restricted safeguarding foundation, scoped campus comparison, and authorized campus handover through receipt. Remaining areas include wider multi-role acceptance, institutional safeguarding policy, clinical triage approval, and operational acceptance across campuses. Build 50003 adds audited departure corrections, EHR observation series, named observation plans, escalation of overdue consultations, time-limited capacity and surge duties, and aggregate occupancy and workload reporting. |
+| 17, 21, 22 | Shared services, migrations and API | Partially implemented | Laboratory 6001 and Emergency 50001 migration rehearsals matched prior row fingerprints. A populated rehearsal preserved six pharmacy and eMAR tables through the 50002 upgrade. The generated OpenAPI schema passed strict validation. | Other standalone populated upgrade paths, broader role-boundary journeys, and outage and retry evidence across modules. |
+| 19, 27, 29, 33, 41, 42 | Build and verification | Development Web build verified | Flutter 3.38.5 analysis passed, all 49 Flutter tests passed, and the release Web bundle reports 1.6.0+50003. See the verification report for the current Chrome and Android results. | Physical Android behavior and remaining cross-module performance, recovery and accessibility acceptance. |
+| 23, 25, 38 | External acceptance | Requires external integration and clinical approval | The consented EHR bundle, released Laboratory collection and four signed Radiology reports passed the published FHIR R4 schema. The live synthetic Orthanc workflow passed. See [interoperability status](INTEROPERABILITY_STATUS.md). | Authorized partner exchange, [equipment testing](HARDWARE_ACCEPTANCE.md), independent security review and [clinical approval](CLINICAL_VALIDATION_REQUIRED.md). |
+
 ## CB01 Master development prompt
 
 | ID | Location | Source statement | Current evidence |
@@ -495,7 +513,7 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0485 | L681 | - Quality-control management | Pending individual verification |
 | CB01-0486 | L682 | - Equipment service history | Pending individual verification |
 | CB01-0487 | L683 | - Radiology analytics | Pending individual verification |
-| CB01-0488 | L685 | Configure private synthetic Orthanc and DICOMweb integration where supported. | Pending individual verification |
+| CB01-0488 | L685 | Configure private synthetic Orthanc and DICOMweb integration where supported. | Verified locally with Orthanc 1.12.10 and DICOMweb 1.22. [Archive evidence](RIS_PACS_DICOM_INTEGRATION.md) |
 | CB01-0489 | L688 | Test: | Pending individual verification |
 | CB01-0490 | L690 | - DICOM storage | Pending individual verification |
 | CB01-0491 | L691 | - Image retrieval | Pending individual verification |
@@ -535,7 +553,7 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0525 | L737 | - Treatment bays | Pending individual verification |
 | CB01-0526 | L738 | - Bay allocation | Pending individual verification |
 | CB01-0527 | L739 | - Bay occupancy | Pending individual verification |
-| CB01-0528 | L740 | - Temporary capacity | Pending individual verification |
+| CB01-0528 | L740 | - Temporary capacity | Implemented in build 50003. Temporary bays are tied to an expiring declaration and protect existing placements. |
 | CB01-0529 | L741 | - Cleaning | Pending individual verification |
 | CB01-0530 | L742 | - Inspection | Pending individual verification |
 | CB01-0531 | L743 | - Maintenance | Pending individual verification |
@@ -544,12 +562,12 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0534 | L746 | - Duty grants | Pending individual verification |
 | CB01-0535 | L747 | - Shift handover | Pending individual verification |
 | CB01-0536 | L748 | - Clinical responsibility transfer | Pending individual verification |
-| CB01-0537 | L749 | - Observation plans | Pending individual verification |
-| CB01-0538 | L750 | - Longitudinal observation trends | Pending individual verification |
-| CB01-0539 | L751 | - Resuscitation timelines | Pending individual verification |
+| CB01-0537 | L749 | - Observation plans | Implemented in build 50003. Named care-team plans retain review time and history. |
+| CB01-0538 | L750 | - Longitudinal observation trends | Implemented in build 50003. Effective EHR readings retain units, observation times and source IDs. |
+| CB01-0539 | L751 | - Resuscitation timelines | Implemented in build 50004. The 170-test regression verified the authorized append-only resuscitation timeline. |
 | CB01-0540 | L752 | - Clinical documentation | Pending individual verification |
-| CB01-0541 | L753 | - Emergency consultations | Pending individual verification |
-| CB01-0542 | L754 | - Pending diagnostic tracking | Pending individual verification |
+| CB01-0541 | L753 | - Emergency consultations | Implemented for internal referrals. Build 50003 records deadlines, named escalation and acknowledgement. |
+| CB01-0542 | L754 | - Pending diagnostic tracking | Implemented for current local Laboratory and radiology workflows, including aggregate manager counts. |
 | CB01-0543 | L755 | - Laboratory orders | Pending individual verification |
 | CB01-0544 | L756 | - Radiology orders | Pending individual verification |
 | CB01-0545 | L757 | - Emergency medication orders | Pending individual verification |
@@ -563,10 +581,10 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0553 | L765 | - Outstanding result ownership | Pending individual verification |
 | CB01-0554 | L766 | - Departure before evaluation | Pending individual verification |
 | CB01-0555 | L767 | - Patient-directed departure | Pending individual verification |
-| CB01-0556 | L768 | - Post-departure corrections | Pending individual verification |
-| CB01-0557 | L769 | - Surge staffing | Pending individual verification |
-| CB01-0558 | L770 | - Temporary capacity declarations | Pending individual verification |
-| CB01-0559 | L771 | - Safeguarding workflow foundations | Pending individual verification |
+| CB01-0556 | L768 | - Post-departure corrections | Implemented in build 50003. Audit events preserve original departure provenance and revision checks. |
+| CB01-0557 | L769 | - Surge staffing | Implemented in build 50003. Temporary same-campus medical and nursing duty preserves base grants. |
+| CB01-0558 | L770 | - Temporary capacity declarations | Implemented in build 50003. The manager can declare, expire and end local capacity and review history. |
+| CB01-0559 | L771 | - Safeguarding workflow foundations | Implemented in build 50004 with explicit campus authorization, current care-team scope, separate storage, and audited reads. Institutional policy approval remains open. |
 | CB01-0560 | L772 | - Emergency analytics | Pending individual verification |
 | CB01-0561 | L774 | Implement ED-specific medication administration without requiring fictitious inpatient placement. | Pending individual verification |
 | CB01-0562 | L777 | Preserve clinical responsibility for outstanding results when physicians change or patients depart. | Pending individual verification |
@@ -735,7 +753,7 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB01-0725 | L1037 | Protect audit records from unauthorized changes. | Pending individual verification |
 | CB01-0726 | L1039 | Do not falsely claim tamper-proof auditing. | Pending individual verification |
 | CB01-0727 | L1042 | 23. INTEROPERABILITY | Pending individual verification |
-| CB01-0728 | L1045 | Review existing HL7 FHIR R4, ADT, DICOM and DICOMweb interfaces. | Pending individual verification |
+| CB01-0728 | L1045 | Review existing HL7 FHIR R4, ADT, DICOM and DICOMweb interfaces. | Local FHIR R4 export structure and DICOMweb archive workflow verified. See [interoperability status](INTEROPERABILITY_STATUS.md) for the remaining partner exchange evidence. |
 | CB01-0729 | L1048 | Implement validated mappings for supported resources: | Pending individual verification |
 | CB01-0730 | L1050 | - Patient | Pending individual verification |
 | CB01-0731 | L1051 | - Practitioner | Pending individual verification |
@@ -2806,19 +2824,19 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB04-0032 | p2.5.4 | Cleaning assignment, inspection and maintenance stages remain open. | Pending individual verification |
 | CB04-0033 | p2.6.1 | Observations, resuscitation and medication | Pending individual verification |
 | CB04-0034 | p2.7.1 | ED detail shows up to 30 recent qualifying EHR entries. | Pending individual verification |
-| CB04-0035 | p2.7.2 | Longitudinal trends, configurable observation plans and a dedicated resuscitation timeline remain incomplete. | Pending individual verification |
+| CB04-0035 | p2.7.2 | Longitudinal trends, configurable observation plans and a dedicated resuscitation timeline remain incomplete. | Observation plans and trends are implemented. Build 50004 verified the dedicated resuscitation documentation timeline and addenda. |
 | CB04-0036 | p2.7.3 | Nursing can document notes and vitals. | Pending individual verification |
 | CB04-0037 | p2.7.4 | Dedicated ED eMAR and an end-to-end ED prescribing, dispensing and administration journey remain open. | Pending individual verification |
 | CB04-0038 | p2.8.1 | Consultations, communications and external exchange | Pending individual verification |
 | CB04-0039 | p2.9.1 | EHR referrals, internal acknowledgements and manually recorded transfer acceptance exist. | Pending individual verification |
-| CB04-0040 | p2.9.2 | Missing or unverified work includes ED consultation follow-up and response times, timed escalation, confirmed delivery to external recipients, electronic ambulance handover, and external FHIR or admission, discharge and transfer (ADT) exchange. | Pending individual verification |
+| CB04-0040 | p2.9.2 | Missing or unverified work includes ED consultation follow-up and response times, timed escalation, confirmed delivery to external recipients, electronic ambulance handover, and external FHIR or admission, discharge and transfer (ADT) exchange. | Partially addressed in build 50003. Internal deadline tracking and named escalation are implemented. External delivery and exchange remain open. |
 | CB04-0041 | p2.10.1 | Staff, surge and safeguarding | Pending individual verification |
 | CB04-0042 | p2.11.1 | Staff have expiring unit grants. | Pending individual verification |
-| CB04-0043 | p2.11.2 | Staff credential administration screens, surge staffing and temporary-capacity workflows remain incomplete. | Pending individual verification |
-| CB04-0044 | p2.11.3 | Special-population and safeguarding workflows need both software support and institution-approved privacy and consent rules. | Pending individual verification |
+| CB04-0043 | p2.11.2 | Staff credential administration screens, surge staffing and temporary-capacity workflows remain incomplete. | Partially addressed in build 50003. Surge duty and capacity history are implemented. Credential administration acceptance remains open. |
+| CB04-0044 | p2.11.3 | Special-population and safeguarding workflows need both software support and institution-approved privacy and consent rules. | Restricted software foundations passed the build 50004 regression. Institutional privacy and consent approval remains open. |
 | CB04-0045 | p2.12.1 | Reports and audit history | Pending individual verification |
 | CB04-0046 | p2.13.1 | Reports include arrivals, occupancy, boarding and several time measures. | Pending individual verification |
-| CB04-0047 | p2.13.2 | Historical occupancy, staffing workload, pending diagnostic counts and authorized campus comparisons remain incomplete. | Pending individual verification |
+| CB04-0047 | p2.13.2 | Historical occupancy, staffing workload, pending diagnostic counts and authorized campus comparisons remain incomplete. | Local occupancy, staffing and diagnostic totals are implemented. Build 50004 verified the authorized campus comparison with small-count suppression. |
 | CB04-0048 | p2.13.3 | ED events do not consistently retain the actor's role at the time, effective occurrence time and a direct request identifier. | Pending individual verification |
 | CB04-0049 | p2.14.1 | Build 50000 &#124; Synthetic integration and local acceptance testing 2 / 3 | Pending individual verification |
 | CB04-0050 | p3.1.1 | CAREBRIDGE HOSPITAL 1.6 / EMERGENCY DEPARTMENT | Pending individual verification |
@@ -2886,11 +2904,11 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB06-0016 | p1.8.1 | 3. | Pending individual verification |
 | CB06-0017 | p1.8.2 | Patient board and treatment spaces | Pending individual verification |
 | CB06-0018 | p1.9.1 | Show open tasks, consultations and pending diagnostics alongside overdue reassessments. | Pending individual verification |
-| CB06-0019 | p1.9.2 | Extend filters to area and assigned nurse. | Pending individual verification |
+| CB06-0019 | p1.9.2 | Extend filters to area and assigned nurse. | Implemented in the API and Flutter source. PostgreSQL tests cover the nurse and current-area filters and preserve existing ungrouped spaces. Rebuilt browser acceptance remains open. See [ED board](ED_PATIENT_BOARD.md). |
 | CB06-0020 | p1.9.3 | Model temporary capacity and define when inspection is mandatory. | Pending individual verification |
 | CB06-0021 | p1.10.1 | 4. | Pending individual verification |
 | CB06-0022 | p1.10.2 | Clinical documentation and medication | Pending individual verification |
-| CB06-0023 | p1.11.1 | Add longitudinal trends, configurable observation plans and a resuscitation timeline. | Pending individual verification |
+| CB06-0023 | p1.11.1 | Add longitudinal trends, configurable observation plans and a resuscitation timeline. | Observation trends and plans passed earlier checks. Build 50004 verified the resuscitation timeline and addenda. |
 | CB06-0024 | p1.11.2 | Verify ED prescribing through pharmacy review, dispensing and actual administration, including refusals, corrections and duplicate submissions. | Pending individual verification |
 | CB06-0025 | p1.12.1 | 5. | Pending individual verification |
 | CB06-0026 | p1.12.2 | Departure and follow-up | Pending individual verification |
@@ -2900,10 +2918,10 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB06-0030 | p1.14.1 | 6. | Pending individual verification |
 | CB06-0031 | p1.14.2 | Consultations and external exchange | Pending individual verification |
 | CB06-0032 | p1.15.1 | Track consultation ownership, response times and overdue escalation. | Pending individual verification |
-| CB06-0033 | p1.15.2 | Verify external delivery, electronic ambulance handover and HL7 ADT/FHIR exchange with an authorized test partner. | Pending individual verification |
+| CB06-0033 | p1.15.2 | Verify external delivery, electronic ambulance handover and HL7 ADT/FHIR exchange with an authorized test partner. | Authorized partner delivery, handover, ADT and FHIR testing remain open. The local FHIR schema checks passed. |
 | CB06-0034 | p1.16.1 | 7. | Pending individual verification |
 | CB06-0035 | p1.16.2 | Surge, safeguarding and reporting | Pending individual verification |
-| CB06-0036 | p1.17.1 | Add time-limited surge staffing and capacity declarations, restricted safeguarding workflows, historical occupancy, staffing workload, pending diagnostic counts and authorized cross-campus comparisons. | Pending individual verification |
+| CB06-0036 | p1.17.1 | Add time-limited surge staffing and capacity declarations, restricted safeguarding workflows, historical occupancy, staffing workload, pending diagnostic counts and authorized cross-campus comparisons. | Builds 50003 and 50004 implement the local staffing, capacity, occupancy, diagnostic workload, restricted documentation and authorized comparison workflows. Institutional acceptance remains open. |
 | CB06-0037 | p1.18.1 | 8. | Pending individual verification |
 | CB06-0038 | p1.18.2 | Audit and release evidence | Pending individual verification |
 | CB06-0039 | p1.19.1 | Check event-time and actor provenance across every write path. | Pending individual verification |
@@ -4332,10 +4350,10 @@ Use evidence links as each item is verified. A source entry or historical result
 | CB12-0012 | p1.6.3 | Record command, version, fixture, result and failure for every check. | Pending individual verification |
 | CB12-0013 | p1.6.4 | Verify that prior hospital, pharmacy, EHR, inpatient and nursing workflows still work. | Pending individual verification |
 | CB12-0014 | p1.7.1 | Archive and image acceptance | Pending individual verification |
-| CB12-0015 | p1.8.1 | Run a private Orthanc and DICOMweb plugin with a dedicated synthetic campus. | Pending individual verification |
-| CB12-0016 | p1.8.2 | Follow the archive setup in the project. | Pending individual verification |
-| CB12-0017 | p1.8.3 | Reproduce the STOW, identity reconciliation, instance inventory, image retrieval and browser preview. | Pending individual verification |
-| CB12-0018 | p1.8.4 | Test ambiguous identifiers, revoked access, wrong campus, stale session, timeouts and oversized content. | Pending individual verification |
+| CB12-0015 | p1.8.1 | Run a private Orthanc and DICOMweb plugin with a dedicated synthetic campus. | Verified with synthetic campus data and a disposable loopback archive. [Archive evidence](RIS_PACS_DICOM_INTEGRATION.md) |
+| CB12-0016 | p1.8.2 | Follow the archive setup in the project. | Verified the documented loopback setup using a per-campus test override. [Setup and result](RIS_PACS_DICOM_INTEGRATION.md) |
+| CB12-0017 | p1.8.3 | Reproduce the STOW, identity reconciliation, instance inventory, image retrieval and browser preview. | Passed on the compiled build 50003 Web app with Chrome and Orthanc. [Archive evidence](RIS_PACS_DICOM_INTEGRATION.md) |
+| CB12-0018 | p1.8.4 | Test ambiguous identifiers, revoked access, wrong campus, stale session, timeouts and oversized content. | Verified by five archive boundary cases in the 166-test Django regression. [Integration results](INTEGRATION_TEST_RESULTS.md) |
 | CB12-0019 | p1.8.5 | Extend pagination beyond 200 instances, add series navigation and multi-frame handling with explicit limits. | Pending individual verification |
 | CB12-0020 | p1.9.1 | Scanner and external systems | Pending individual verification |
 | CB12-0021 | p1.10.1 | Connect an authorized test modality using its conformance statement, AE titles and configured endpoint. | Pending individual verification |

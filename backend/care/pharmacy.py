@@ -1,8 +1,9 @@
 from datetime import timedelta
 from uuid import UUID
 
+from django.conf import settings
 from django.db import connection, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -12,7 +13,10 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .inventory import increase, receive_lot
-from .models import Appointment, BatchRecall, Medicine, PharmacyEvent, PharmacyLot, Prescription, PrescriptionAction
+from .models import (
+    EMAR_TRAINING_MEDICINE_CODE, Appointment, BatchRecall, Medicine, PharmacyEvent,
+    PharmacyLot, Prescription, PrescriptionAction,
+)
 
 PHARMACY_STAFF = ("pharmacist", "pharmacy_manager", "pharmacy_tech")
 MAX_BALANCE = 2_147_483_647
@@ -73,7 +77,7 @@ class LotData(serializers.ModelSerializer):
 class RxData(serializers.ModelSerializer):
     medicine = serializers.StringRelatedField()
     code = serializers.CharField(source="medicine.code")
-    patient = serializers.CharField(source="appointment.patient.username")
+    patient = serializers.CharField(source="patient.username")
     campus = serializers.CharField(source="location.name")
     clinician = serializers.CharField(source="prescriber.username")
     remaining_quantity = serializers.SerializerMethodField()
@@ -84,7 +88,7 @@ class RxData(serializers.ModelSerializer):
     class Meta:
         model = Prescription
         fields = ("id", "medicine", "code", "patient", "campus", "clinician", "quantity", "directions", "dispensed_quantity",
-                  "remaining_quantity", "status", "created", "reviewed_at", "review_note")
+                  "remaining_quantity", "status", "created", "reviewed_at", "review_note", "ed_visit")
 
 
 class ActionData(serializers.ModelSerializer):
@@ -126,8 +130,14 @@ class OrderInput(serializers.Serializer):
     request_key = serializers.UUIDField()
     code = serializers.SlugRelatedField(slug_field="code", queryset=Medicine.objects.all())
     quantity = serializers.IntegerField(min_value=1, max_value=100000)
-    appointment = serializers.IntegerField(min_value=1)
+    appointment = serializers.IntegerField(min_value=1, required=False)
+    ed_visit = serializers.UUIDField(required=False)
     directions = serializers.CharField(max_length=500)
+
+    def validate(self, data):
+        if ("appointment" in data) == ("ed_visit" in data):
+            raise serializers.ValidationError("Select one appointment or active ED visit.")
+        return data
 
 
 class Decision(serializers.Serializer):
@@ -297,6 +307,10 @@ class Ledger(ListAPI):
             return Response(self.get_serializer(self.get_queryset().get(pk=prior.pk)).data)
         if PharmacyEvent.objects.filter(reversal_of=original).exists():
             raise ValidationError("This issue has already been reversed.")
+        from nursing.models import Administration
+
+        if Administration.objects.filter(supply=original).exists():
+            raise ValidationError("Administration is recorded for this issue. Review stock through the correction workflow.")
         qty = -original.delta
         if qty <= 0 or qty > rx.dispensed_quantity:
             raise ValidationError("The stock movement and prescription totals require review.")
@@ -315,15 +329,17 @@ class Orders(ListAPI):
     serializer_class = RxData
     queryset = Prescription.objects.none()
     filter_backends = [filters.SearchFilter]
-    search_fields = ["medicine__name", "medicine__code", "appointment__patient__username"]
+    search_fields = ["medicine__name", "medicine__code", "appointment__patient__username", "ed_visit__patient__username"]
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return self.queryset
         user = self.request.user
-        qs = Prescription.objects.select_related("appointment__patient", "location", "prescriber", "medicine")
+        qs = Prescription.objects.select_related(
+            "appointment__patient", "ed_visit__patient", "location", "prescriber", "medicine"
+        )
         if user.effective_role == "patient":
-            qs = qs.filter(appointment__patient=user)
+            qs = qs.patient_portal(user.pk)
         elif user.effective_role == "doctor":
             qs = qs.filter(prescriber=user)
         elif user.effective_role == "pharmacy_tech":
@@ -341,16 +357,47 @@ class Orders(ListAPI):
             raise PermissionDenied("Only the treating physician can prescribe.")
         data = validated(OrderInput, request)
         lock_request(data["request_key"])
-        visit = get_object_or_404(Appointment.objects.select_for_update(), pk=data["appointment"],
-                                  slot__doctor__user=request.user, status__in=["Confirmed", "Completed"])
+        appointment_id = data.get("appointment")
+        ed_visit_id = data.get("ed_visit")
+        if ed_visit_id:
+            if not settings.NURSING_EMAR_DEMO or data["code"].code != EMAR_TRAINING_MEDICINE_CODE:
+                raise PermissionDenied("ED prescribing is enabled for the fictional training product only.")
+            from emergency.models import Visit
+            from emergency.services import grants
+
+            visit = get_object_or_404(
+                Visit.objects.select_for_update(of=("self",)).select_related("encounter"),
+                pk=ed_visit_id,
+                unit_id__in=grants(request.user).values("unit_id"),
+                encounter__doctor__user=request.user,
+                encounter__campus_id=request.user.location_id,
+                encounter__patient_id=F("patient_id"),
+            )
+            location_id = visit.encounter.campus_id
+        else:
+            appointment = get_object_or_404(
+                Appointment.objects.select_for_update(), pk=appointment_id,
+                slot__doctor__user=request.user, status__in=["Confirmed", "Completed"],
+            )
+            location_id = appointment.slot.location_id
         prior = Prescription.objects.filter(request_key=data["request_key"]).first()
         if prior:
-            if (prior.appointment_id, prior.prescriber_id, prior.quantity, prior.directions, prior.medicine_id) != (
-                    visit.pk, request.user.pk, data["quantity"], data["directions"], data["code"].pk):
+            if (
+                prior.appointment_id, prior.ed_visit_id, prior.prescriber_id,
+                prior.quantity, prior.directions, prior.medicine_id,
+            ) != (
+                appointment_id, ed_visit_id, request.user.pk, data["quantity"],
+                data["directions"], data["code"].pk,
+            ):
                 raise ValidationError("Prescription reference already used.")
             return Response(RxData(prior).data)
-        rx = Prescription.objects.create(request_key=data["request_key"], location_id=visit.slot.location_id, appointment=visit, prescriber=request.user, medicine=data["code"],
-                                         directions=data["directions"], quantity=data["quantity"])
+        if ed_visit_id and (visit.departed or visit.encounter.signed):
+            raise ValidationError("Prescription requires an active ED encounter.")
+        rx = Prescription.objects.create(
+            request_key=data["request_key"], location_id=location_id,
+            appointment_id=appointment_id, ed_visit_id=ed_visit_id, prescriber=request.user,
+            medicine=data["code"], directions=data["directions"], quantity=data["quantity"],
+        )
         PrescriptionAction.objects.create(prescription=rx, actor=request.user, kind="Created", created=rx.created)
         return Response(RxData(rx).data, status=201)
 
@@ -367,7 +414,17 @@ class Orders(ListAPI):
     def process(self, request, pk=None):
         require_role(request.user, "pharmacist")
         data = validated(Decision, request)
-        rx = get_object_or_404(Prescription.objects.select_for_update(), pk=pk, location_id=request.user.location_id)
+        initial = get_object_or_404(
+            Prescription.objects.only("ed_visit_id"), pk=pk, location_id=request.user.location_id
+        )
+        visit = None
+        if initial.ed_visit_id:
+            from emergency.models import Visit
+
+            visit = Visit.objects.select_for_update(of=("self",)).select_related(
+                "encounter"
+            ).get(pk=initial.ed_visit_id)
+        rx = Prescription.objects.select_for_update().get(pk=initial.pk)
         key = data.get("request_key")
         decision = data["decision"]
         details = {k:str(getattr(v, "pk", v)) for k,v in data.items() if k != "request_key"}
@@ -377,6 +434,11 @@ class Orders(ListAPI):
                 if prior.actor_id != request.user.pk or prior.request_details != details:
                     raise ValidationError("Prescription action reference already used.")
                 return Response(RxData(rx).data)
+        if visit and decision in ("Verify", "Dispense"):
+            if not settings.NURSING_EMAR_DEMO or rx.medicine.code != EMAR_TRAINING_MEDICINE_CODE:
+                raise PermissionDenied("ED dispensing is enabled for the fictional training product only.")
+            if visit.departed or not visit.encounter_id or visit.encounter.signed:
+                raise ValidationError("Review the prescription. The ED encounter has ended.")
         qty = 0
         if decision == "Dispense":
             if rx.status not in ("Verified","Partial"):

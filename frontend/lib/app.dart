@@ -107,7 +107,10 @@ class HospitalShell extends ConsumerWidget {
     final data = ref.watch(publicData('settings/')).asData?.value;
     final name = data?['name']?.toString() ?? 'CareBridge Hospital';
     final logo = data?['logo_url']?.toString() ?? '';
-    final logged = ref.watch(sessionProvider).asData?.value != null;
+    final user = ref.watch(sessionProvider).asData?.value;
+    final logged = user != null;
+    final staffWorkspace = user != null && user['role'] != 'patient' &&
+        (path == '/dashboard' || path.startsWith('/ehr/'));
     final portal = logged ? 'My dashboard' : 'Sign in';
     final serverSettings = kDebugMode ? context.getInheritedWidgetOfExactType<DebugServerAccess>()?.open : null;
     void open(String path) => context.go(path);
@@ -205,7 +208,7 @@ class HospitalShell extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             child,
-            ColoredBox(
+            if (!staffWorkspace) ColoredBox(
               color: AppColors.navy,
               child: PageBody(
                 child: Column(

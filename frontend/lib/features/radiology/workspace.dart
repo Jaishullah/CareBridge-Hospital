@@ -288,52 +288,169 @@ class _StudyPreview extends ConsumerStatefulWidget {
 }
 
 class _StudyPreviewState extends ConsumerState<_StudyPreview> {
+  String? series;
+  String? instance;
+  String? seriesForImage;
+  bool showSeries = false;
+  int offset = 0;
+  final previousOffsets = <int>[];
+  int frame = 1;
+  int availableFrames = 1;
+  int frameCount = 1;
   Future<List<int>>? pixels;
+
+  String get path => 'radiology/orders/${widget.order}/images/';
+
+  void chooseInventory({required bool directory, String? selectedSeries}) {
+    setState(() {
+      showSeries = directory;
+      series = selectedSeries;
+      offset = 0;
+      previousOffsets.clear();
+      pixels = null;
+      instance = null;
+    });
+  }
+
+  void changePage(int? next) {
+    setState(() {
+      if (next == null) {
+        offset = previousOffsets.removeLast();
+      } else {
+        previousOffsets.add(offset);
+        offset = next;
+      }
+      pixels = null;
+      instance = null;
+    });
+  }
+
+  void openFrame(String seriesUid, String instanceUid, int number) {
+    frame = number;
+    pixels = ref.read(apiProvider).imageBytes(
+        _url('$path$seriesUid/$instanceUid/', {'frame': number}));
+  }
+
+  Widget image() => FutureBuilder<List<int>>(
+        future: pixels,
+        builder: (_, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          if (snap.hasError || !snap.hasData) {
+            return const Text(
+                'Image unavailable. Reopen the study to refresh authorization.');
+          }
+          return Image.memory(Uint8List.fromList(snap.data!),
+              semanticLabel: 'Synthetic archive preview');
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
-    final path = 'radiology/orders/${widget.order}/images/';
+    final inventory = _url(path, {
+      if (showSeries) 'view': 'series',
+      if (series != null) 'series': series,
+      if (offset != 0) 'offset': offset,
+    });
     return AlertDialog(
-        title: Text('Training images · ${widget.accession}'),
-        content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-                child: _Data(
-                    path,
-                    (data) => Column(children: [
-                          const Text(
-                              'Synthetic preview for integration testing'),
-                          if ((data['instances'] as List).isEmpty)
-                            const Text('No instances returned.'),
-                          if (data['truncated'] == true)
-                            const Text('Showing first 200 instances.'),
-                          for (final instance in data['instances'])
-                            TextButton(
-                                onPressed: () => setState(() {
-                                      pixels = ref.read(apiProvider).imageBytes(
-                                          '${path}${instance["series"]}/${instance["instance"]}/');
-                                    }),
-                                child:
-                                    Text('Instance ${instance["instance"]}')),
-                          if (pixels != null)
-                            FutureBuilder<List<int>>(
-                                future: pixels,
-                                builder: (_, snap) {
-                                  if (snap.connectionState !=
-                                      ConnectionState.done)
-                                    return const LinearProgressIndicator();
-                                  if (snap.hasError || !snap.hasData)
-                                    return const Text(
-                                        'Image unavailable. Reopen the study to refresh authorization.');
-                                  return Image.memory(
-                                      Uint8List.fromList(snap.data!),
-                                      semanticLabel:
-                                          'Synthetic archive preview');
-                                })
-                        ])))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'))
-        ]);
+      title: Text('Training images \u00b7 ${widget.accession}'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Synthetic preview for integration testing'),
+            Wrap(spacing: 8, children: [
+              TextButton(
+                onPressed: showSeries
+                    ? null
+                    : () => chooseInventory(directory: true),
+                child: const Text('Series'),
+              ),
+              TextButton(
+                onPressed: !showSeries && series == null
+                    ? null
+                    : () => chooseInventory(directory: false),
+                child: const Text('All instances'),
+              ),
+            ]),
+            if (series != null) Text('Series $series'),
+            if (pixels != null) ...[
+              if (frameCount > 1)
+                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                  TextButton(
+                    onPressed: frame > 1
+                        ? () => setState(() => openFrame(seriesForImage!, instance!, frame - 1))
+                        : null,
+                    child: const Text('Previous frame'),
+                  ),
+                  Text('Frame $frame of $frameCount'),
+                  TextButton(
+                    onPressed: frame < availableFrames
+                        ? () => setState(() => openFrame(seriesForImage!, instance!, frame + 1))
+                        : null,
+                    child: const Text('Next frame'),
+                  ),
+                ]),
+              if (availableFrames < frameCount)
+                Text('Preview limited to $availableFrames frames.'),
+              image(),
+            ],
+            _Data(inventory, (data) {
+              final items = (data[showSeries ? 'series' : 'instances'] as List)
+                  .cast<Json>();
+              final next = data['next_offset'] as int?;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (previousOffsets.isNotEmpty || next != null)
+                    Wrap(spacing: 8, children: [
+                      TextButton(
+                        onPressed: previousOffsets.isEmpty ? null : () => changePage(null),
+                        child: const Text('Previous page'),
+                      ),
+                      TextButton(
+                        onPressed: next == null ? null : () => changePage(next),
+                        child: const Text('Next page'),
+                      ),
+                    ]),
+                  if (next == null && data['truncated'] == true)
+                    const Text('The preview has reached its inventory limit.'),
+                  if (items.isEmpty)
+                    Text(showSeries ? 'No series returned.' : 'No instances returned.'),
+                  for (final item in items)
+                    TextButton(
+                      onPressed: () {
+                        if (showSeries) {
+                          chooseInventory(directory: false,
+                              selectedSeries: item['series'] as String);
+                        } else {
+                          setState(() {
+                            instance = item['instance'] as String;
+                            seriesForImage = item['series'] as String;
+                            frameCount = item['frame_count'] as int? ?? 1;
+                            availableFrames = item['preview_frames'] as int? ?? 1;
+                            openFrame(seriesForImage!, instance!, 1);
+                          });
+                        }
+                      },
+                      child: Text(showSeries
+                          ? 'Series ${item['series']}'
+                          : 'Instance ${item['instance']}'),
+                    ),
+                ],
+              );
+            }),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
+    );
   }
 }

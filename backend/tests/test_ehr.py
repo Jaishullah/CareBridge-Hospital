@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from care.models import Appointment, AuditEvent, Medicine, Prescription
 from ehr.models import Entry, Encounter, ExportDecision
+from .fhir_schema import assert_r4_schema
 
 pytestmark = pytest.mark.django_db
 
@@ -63,6 +64,7 @@ def test_chart_lifecycle(scenario, visit, client_for):
     response = post(doctor,url+"export/")
     assert response["Content-Type"] == "application/fhir+json"
     payload = response.json()
+    assert_r4_schema(payload)
     resources = {item["resource"]["resourceType"]:item["resource"] for item in payload["entry"]}
     assert len(payload["entry"]) == 6
     assert resources["Observation"]["valueQuantity"]["value"] == 36.6

@@ -57,6 +57,16 @@ ThemeData appTheme(RowData? settings) {
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,
     visualDensity: VisualDensity.standard,
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppColors.line),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: AppColors.line),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),

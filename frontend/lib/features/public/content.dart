@@ -107,7 +107,7 @@ class _ContentState extends State<ContentPage> {
                 child: Text(title),
               ),
               SectionTitle(value['title'].toString()),
-              if(value['slug']=='about') const Text('CareBridge Hospital 1.6 — Emergency Department · Build 50001'),
+              if(value['slug']=='about') const Text('CareBridge Hospital 1.6 — Emergency Department'),
               const SizedBox(height: 20),
               SelectableText(
                 value['body'].toString(),

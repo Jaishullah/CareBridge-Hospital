@@ -14,3 +14,15 @@ The row checks record counts and SHA-256 fingerprints of ordered JSON representa
 The restored Laboratory migrations 0002_quality_records_and_due_time and 0003_optional_policy_windows match the standalone archive byte for byte. Migration 0004_merge_encounters_and_quality joins that line with build 50001's 0002_laborder_encounter. Django reported a consistent migration graph and no model changes after upgrading either starting point. Original application migrations, stock details and clinical authorship remain part of the development source history.
 
 The local evidence files are .carebridge/migration-50001.json and .carebridge/migration-laboratory-6001.json. The synthetic database dumps are private runtime artifacts. Live clinical data, real-site operational recovery and other historical upgrade paths require their own verification.
+
+### Treatment area migration
+
+The populated PostgreSQL rehearsal migrated a disposable database from `emergency.0005_space_cleaner_spaceevent` to `emergency.0006_space_area`. The prior identifiers, unit, labels, operational status and cleaner references of both synthetic bay rows matched exactly. Both old rows received a blank area. After assigning an area to one bay, running migrations again preserved the assignment. The complete suite also applied the migration on a fresh test database.
+
+### Pharmacy and eMAR upgrade to build 50002
+
+The disposable PostgreSQL 16.16 rehearsal seeded a synthetic appointment, prescription, dispensed stock issue, inpatient stay, medication order, scheduled occurrence, verification and administration before applying `care.0012_prescription_ed_visit` and `nursing.0005_ed_medication_context`. Every original field matched across the six compared populated pharmacy and eMAR tables. The new ED links were null for the existing booking and inpatient records. Django reported no model changes after the migration.
+
+### Build 50003 ED capacity and surge migration
+
+The populated PostgreSQL rehearsal upgraded a synthetic ED from `emergency.0006_space_area` through `0007_capacity_and_surge_duty`. Every original field matched across five populated tables, covering duty, bay, visit, occupancy and event history. Existing duties and bays received null surge and temporary capacity links. The new history tables started empty.

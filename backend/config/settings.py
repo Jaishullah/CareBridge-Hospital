@@ -67,7 +67,7 @@ REST_FRAMEWORK = {
     "NUM_PROXIES": 0,
 }
 SPECTACULAR_SETTINGS = {"TITLE":"CareBridge Hospital API","VERSION":"1.6",
-                        "ENUM_NAME_OVERRIDES": {"EmergencyDispositionEnum":"emergency.inputs.DISPOSITIONS", "StoreKindEnum": "pharmacy_ops.models.Store.Kind", "ClinicalEntryKindEnum": "ehr.inputs.DOCUMENTATION_KINDS"}}
+                        "ENUM_NAME_OVERRIDES": {"EmergencyDispositionEnum":"emergency.inputs.DISPOSITIONS", "ExceptionalDepartureKindEnum": "emergency.inputs.EXCEPTIONAL_DEPARTURE_KINDS", "StoreKindEnum": "pharmacy_ops.models.Store.Kind", "ClinicalEntryKindEnum": "ehr.inputs.DOCUMENTATION_KINDS"}}
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL","carebridge@example.invalid")
 
@@ -87,6 +87,9 @@ SPECTACULAR_SETTINGS["POSTPROCESSING_HOOKS"] = [
 # Server-controlled campus archive locations and optional authorization headers.
 import json
 RIS_ARCHIVES = json.loads(os.environ.get("RIS_ARCHIVES_JSON","{}"))
+ED_SAFEGUARDING_USERS = json.loads(os.getenv("ED_SAFEGUARDING_USERS_JSON", "{}"))
+ED_COMPARISON_CAMPUSES = json.loads(os.getenv("ED_COMPARISON_CAMPUSES_JSON", "{}"))
+ED_CAMPUS_TRANSFER_ROUTES = json.loads(os.getenv("ED_CAMPUS_TRANSFER_ROUTES_JSON", "{}"))
 
 SPECTACULAR_SETTINGS["POSTPROCESSING_HOOKS"].append("radiology.schema.command_contracts")
 

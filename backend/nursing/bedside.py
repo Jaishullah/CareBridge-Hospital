@@ -3,9 +3,10 @@ from django.db.models import Count, F, OuterRef, Subquery
 from django.utils import timezone
 
 from care.models import PharmacyEvent
+from ehr.models import Entry
 from inpatient.models import Transfer, Discharge
 from .models import ObservationAlert
-from .models import Activity, Administration, Correction, Occurrence, Shift, StaffingPolicy, Verification
+from .models import Activity, Administration, Correction, Occurrence, Order, Shift, StaffingPolicy, Verification
 
 
 def medication_history(queryset):
@@ -38,9 +39,15 @@ def patient_work(placement, nurse, emar):
         task["overdue"] = task["due"] < timezone.now()
     if not emar:
         return result
-    latest = Verification.objects.filter(actor=nurse, placement=placement, occurrence=OuterRef("pk"),
-                                         version=OuterRef("version")).order_by("-pk")
-    doses = list(Occurrence.objects.filter(order__stay=placement.stay, order__state="active",
+    result.update(medication_work(Order.objects.filter(stay=placement.stay), nurse, placement=placement))
+    return result
+
+
+def medication_work(orders, nurse, **assignment):
+    latest = Verification.objects.filter(
+        actor=nurse, occurrence=OuterRef("pk"), version=OuterRef("version"), **assignment
+    ).order_by("-pk")
+    doses = list(Occurrence.objects.filter(order__in=orders, order__state="active",
                  version=F("order__revision"), administration=None).order_by("due","pk").annotate(
                  latest_check=Subquery(latest.values("pk")[:1]), matched=Subquery(latest.values("matched")[:1])
                  ).values("id","due","latest_check","matched",amount=F("order__amount"),unit=F("order__unit"),
@@ -55,9 +62,25 @@ def patient_work(placement, nurse, emar):
     for dose in doses:
         dose["verification"] = dose.pop("latest_check")
         dose["supplies"] = supplied.get(dose.pop("prescription"), [])
-    result.update(due_doses=doses, medication_history=medication_history(Administration.objects.filter(
-        occurrence__order__stay=placement.stay).order_by("-recorded")[:50]))
-    return result
+    return {
+        "due_doses": doses,
+        "medication_history": medication_history(
+            Administration.objects.filter(occurrence__order__in=orders).order_by("-recorded")[:50]
+        ),
+    }
+
+
+def ed_medication_work(visit, nurse):
+    orders = Order.objects.filter(ed_visit=visit)
+    review = Entry.objects.filter(
+        encounter_id=visit.encounter_id, kind="allergy_review", correction=None, withdrawal=None
+    ).order_by("-created", "-pk").first()
+    return {
+        "patient_reference": f"CB-{visit.patient_id:08d}",
+        "patient": visit.patient.get_full_name() or visit.patient.username,
+        "allergy_status": review.fields.get("assessment", "unknown") if review else "unknown",
+        **medication_work(orders, nurse, ed_assignment=visit.nursing_assignment),
+    }
 
 
 def coverage(wards, shifts):

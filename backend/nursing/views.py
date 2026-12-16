@@ -39,7 +39,8 @@ def convert(spec):
     if isinstance(spec,int): return serializers.CharField(max_length=spec)
     return {"decimal":lambda: serializers.DecimalField(max_digits=12,decimal_places=4),
             "number":lambda: serializers.IntegerField(min_value=0,max_value=1000000),
-            "id":lambda: serializers.IntegerField(min_value=1,max_value=2**63-1),"time":ExplicitTime,"bool":serializers.BooleanField}[spec]()
+            "id":lambda: serializers.IntegerField(min_value=1,max_value=2**63-1),"time":ExplicitTime,
+            "uuid":serializers.UUIDField,"bool":serializers.BooleanField}[spec]()
 
 @transaction.atomic
 def execute(u,action,data):
@@ -85,8 +86,8 @@ class Command(Private):
 
 RESOURCES={
     "admin":["staff","credentials","policies","assessment-templates","reports"],
-    "ward_manager":["staff","shifts","shift-templates","placements","assignments","activities","incidents","corrections","reports"],
-    "nurse":["shifts","assignments","assessment-templates","observations","activities","handovers","medication-schedules","verifications","administrations","corrections"],
+    "ward_manager":["staff","shifts","shift-templates","placements","assignments","activities","incidents","corrections","reports","ed-dose-checks"],
+    "nurse":["shifts","assignments","assessment-templates","observations","activities","handovers","medication-schedules","verifications","administrations","corrections","ed-dose-checks"],
     "doctor":["placements","orders","alerts"],"pharmacist":["orders"],"auditor":["audit","reports"]
 }
 
@@ -188,9 +189,64 @@ class Records(Private):
             indexed=medication_history(rows.filter(pk__in=[row.pk for row in selected]))
             audit(u,"nursing.read.administrations",u,u.location_id)
             return paginator.get_paginated_response(indexed)
+        elif resource=="ed-dose-checks":
+            from emergency.services import grants
+
+            if not settings.NURSING_EMAR_DEMO:
+                raise PermissionDenied("ED medication recording is disabled.")
+            if role == "nurse" and not all(
+                credentialed(u, skill) for skill in ("assignment", "double_check", "emar")
+            ):
+                raise PermissionDenied("Current independent-check competencies are required.")
+            rows = Verification.objects.filter(
+                matched=True,
+                ed_assignment__isnull=False,
+                ed_assignment__revoked=None,
+                ed_assignment__expires__gt=timezone.now(),
+                ed_assignment_id=F("occurrence__order__ed_visit__nursing_assignment_id"),
+                version=F("occurrence__order__revision"),
+                occurrence__administration__isnull=True,
+                occurrence__order__state="active",
+                occurrence__order__ed_visit__departed=None,
+                occurrence__order__ed_visit__unit_id__in=grants(u).values("unit_id"),
+            )
+            latest = Verification.objects.filter(
+                occurrence_id=OuterRef("occurrence_id"), actor_id=OuterRef("actor_id")
+            ).order_by("-pk")
+            rows = rows.filter(pk=Subquery(latest.values("pk")[:1]), independentcheck__isnull=True)
+            fields = {
+                "ed_visit": F("occurrence__order__ed_visit_id"),
+                "nurse": F("actor_id"),
+            }
+            visible_fields = ["id", "occurrence_id", "created"]
+            if role == "nurse":
+                rows = rows.filter(edmedicationchecker__nurse=u)
+                fields.update(
+                    patient_id=F("occurrence__order__ed_visit__patient_id"),
+                    due=F("occurrence__due"),
+                    medicine=F("occurrence__order__prescription__medicine__name"),
+                    amount=F("occurrence__order__amount"), unit=F("occurrence__order__unit"),
+                    route=F("occurrence__order__route"),
+                )
+            else:
+                rows = rows.filter(edmedicationchecker__isnull=True)
+            rows = rows.values(*visible_fields, **fields)
         elif resource=="corrections":
-            qs=Correction.objects.filter(original__placement__bed__room__ward__in=wards)
-            if role=="nurse": qs=qs.filter(original__placement__in=placements,author=u)
+            from emergency.services import grants
+
+            unit_ids = grants(u).values("unit_id")
+            inpatient_scope = Q(original__placement__bed__room__ward__in=wards)
+            ed_scope = Q(original__occurrence__order__ed_visit__unit_id__in=unit_ids)
+            if role == "nurse":
+                inpatient_scope &= Q(original__placement__in=placements)
+                ed_scope &= Q(
+                    original__ed_assignment__nurse=u, original__ed_assignment__revoked=None,
+                    original__ed_assignment__expires__gt=timezone.now(),
+                    original__occurrence__order__ed_visit__departed=None,
+                )
+            qs = Correction.objects.filter(inpatient_scope | ed_scope)
+            if role == "nurse":
+                qs = qs.filter(author=u)
             rows=qs.values("id","original_id","kind","reason","author_id","reviewer_id","reviewed")
         else:
             rows=Receipt.objects.filter(campus_id=u.location_id).values("id","actor_id","action","model","record","created","key")
