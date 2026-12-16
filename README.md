@@ -6,7 +6,7 @@ CareBridge is a hospital operations platform built with Flutter, Django, and Pos
 
 The screenshots use fictional records.
 
-**Physician workspace** ? Open the patient chart, write a prescription, or order laboratory tests from a confirmed appointment.
+**Physician workspace** shows a confirmed appointment with actions to open the patient chart, write a prescription, and order laboratory tests.
 
 [![Physician workspace with the module sidebar and a confirmed appointment](docs/screenshots/physician-workspace.png)](docs/screenshots/physician-workspace.png)
 
@@ -14,6 +14,16 @@ The screenshots use fictional records.
 | --- | --- |
 | [![Emergency workspace with an assigned follow-up and a released laboratory result](docs/screenshots/emergency-result-follow-up.png)](docs/screenshots/emergency-result-follow-up.png) | [![Pharmacy view with a pending fictional prescription and its history action](docs/screenshots/pharmacy-prescription.png)](docs/screenshots/pharmacy-prescription.png) |
 | The assigned physician reviews a released lab result after an emergency visit. | The physician checks the status and history of a prescription. |
+
+### Emergency handover walkthrough
+
+A treating physician assigns a pending lab result for follow-up. The receiving physician accepts the handover and reviews the result after it is released.
+
+[Download the walkthrough video (WebM)](docs/screenshots/carebridge-walkthrough.webm?raw=true)
+
+| 1. Offer handover | 2. Open the inbox | 3. Accept the handover | 4. Review the result |
+| --- | --- | --- | --- |
+| [![Offer diagnostic follow-up to a receiving physician](docs/screenshots/01-send-handover.png)](docs/screenshots/01-send-handover.png) | [![View an incoming handover offer](docs/screenshots/02-handover-inbox.png)](docs/screenshots/02-handover-inbox.png) | [![Accept responsibility for result follow-up](docs/screenshots/03-accept-handover.png)](docs/screenshots/03-accept-handover.png) | [![Read the released laboratory result](docs/screenshots/emergency-result-follow-up.png)](docs/screenshots/emergency-result-follow-up.png) |
 
 **Integrated portfolio build `1.6.0+50005`** for synthetic development. The Emergency result follow-up workspace shows incoming handovers, assigned cases, and released findings. Start with [Windows development](docs/WINDOWS_DEVELOPMENT.md), the [current requirements matrix](docs/MASTER_REQUIREMENTS_MATRIX.md), and the [test results](docs/TEST_RESULTS.md). The [build 50000 verification report](CareBridge-1.6-Verification-Report.md) records historical evidence.
 
