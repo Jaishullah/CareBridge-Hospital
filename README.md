@@ -6,6 +6,10 @@ CareBridge is a hospital operations platform built with Flutter, Django, and Pos
 
 The screenshots use fictional records.
 
+**Public homepage** lets visitors search for doctors and specialties, find a campus, and start booking an appointment.
+
+[![CareBridge public homepage with doctor search, an appointment booking button, and hospital specialties](docs/screenshots/public-homepage.png)](docs/screenshots/public-homepage.png)
+
 **Physician workspace** shows a confirmed appointment with actions to open the patient chart, write a prescription, and order laboratory tests.
 
 [![Physician workspace with the module sidebar and a confirmed appointment](docs/screenshots/physician-workspace.png)](docs/screenshots/physician-workspace.png)
